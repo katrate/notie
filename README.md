@@ -5,22 +5,109 @@ There is **no login, no account** — every note, project, image and file lives 
 your device inside a single folder named **`notie`**. It works fully offline;
 the only thing that goes online is checking for app updates.
 
-## Features
+## About Notie
 
-- 📁 **One root folder** — all data lives under `~/notie` (`C:\Users\HP\notie` on Windows).
-- 🗂️ **Hierarchy on disk mirrors the app** — projects are folders, folder pages nest
-  as subfolders, and renames/moves in the app rename/move folders on disk instantly.
-- 🖼️ **Attachments live inside their page's folder** — images and files added to a page
-  are stored in that page's `attachments/` subfolder, so they travel with the page.
-- 🔄 **Collision-safe writes** — atomic writes (temp file + rename), retries, and
-  deferred reconciliation mean a file/folder being open in Explorer, another app,
-  or synced on another platform never corrupts your data.
-- 📥 **Import folder (device migration)** — copy your `notie` folder to a new device,
-  open Notie, then *Settings → Account → Import Notie folder…* and everything
-  (notes + images + files) comes back automatically.
-- 🔄 **Auto-updates** — new versions are fetched from GitHub releases and installed
-  from the update banner or Settings → Updates.
-- 🔌 **Works with zero configuration** — no setup, no API keys, no accounts.
+Notie is an all-in-one personal workspace: write notes, plan with boards and
+checklists, crunch data in tables and charts, collect images in galleries, draw
+on an infinite canvas, record audio/video, and organize everything into projects
+and folders — without ever signing up for anything.
+
+The core idea is that **your data is just files and folders**. The on-disk
+structure under `~/notie` mirrors exactly what you see in the app, in plain JSON
+and your original media files. That makes it transparent, portable (copy the
+folder to another machine and import it), and safe: nothing is locked into a
+database or a cloud account you can lose.
+
+### Page types
+
+Every project and standalone space can contain 14 kinds of pages:
+
+| Page | What it does |
+|---|---|
+| **Text** | Rich-text document editor with font/color controls, headings, lists and more |
+| **Table** | Spreadsheet-like grid with typed columns (including attachment cells) |
+| **Board** | Kanban-style columns for drag-and-drop workflow tracking |
+| **Chart** | Data visualization — bar, line, pie, area and radar charts |
+| **Gallery** | Image gallery layout for visual collections |
+| **Dashboard** | Project overview with live stats (pages, checklists, pending tasks…) |
+| **Folder** | Groups child pages — this is how the nested folder hierarchy works |
+| **Checklist** | To-do and task lists with progress tracking |
+| **Audio** | Record and manage audio notes right in the page |
+| **Video** | Record and manage video notes |
+| **Files** | Attach and manage files, with search and open-in-system actions |
+| **PDF** | PDF viewer with OCR text layer — text in scanned pages is searchable and selectable |
+| **Timeline** | Chronological view for plans and history |
+| **Canvas** | Free-form drawing / whiteboard canvas |
+
+### Organization
+
+- **Projects** with custom icons and colors, drag-to-reorder in the sidebar,
+  and **nested sub-projects**.
+- **Folder pages** nest arbitrarily deep — the disk hierarchy follows along
+  live as you rename or move things.
+- **Standalone pages** live outside any project, always visible at the top of
+  the sidebar.
+- Drag & drop to reorder pages and move them between projects.
+- Multi-select pages (Ctrl/Cmd-click) for bulk actions, and right-click
+  context menus everywhere.
+- Your **last session is restored** on every launch — same project, same page.
+
+### Views
+
+A project can be shown as **Editor**, **Both** (editor + graph), or **Graph** —
+an interactive node graph of your pages that persists per project
+(`graph.json`). Nodes and edges are part of the data folder like everything else.
+
+### Search & command palette
+
+- Sidebar search and a full **search modal** across all your pages.
+- **Command palette** (Ctrl/Cmd+P) with fuzzy search: jump to any page or
+  project, create any page type, open settings, switch themes or view modes.
+
+### Templates
+
+Save any page structure as a **template** and reuse it when creating new pages.
+Manage templates in Settings → Templates.
+
+### Themes
+
+Eight built-in themes — Akai, Sumi, Copper Vine, Zoku, Atelier Noir,
+Eighth Garden, Obscura, Viola — plus light/dark mode and accent color
+customization in Settings → Appearance. Preferences are stored locally and
+survive restarts and device moves.
+
+### Keyboard shortcuts
+
+Every shortcut is **remappable** in Settings → Shortcuts (capture a new key
+combination, reset individual shortcuts or all at once). Defaults cover page
+creation, sidebar toggle, view modes, the command palette and more.
+
+### Attachments & documents
+
+- Images and files you attach are stored **inside their own page's folder**
+  (`attachments/`), so they move and travel with the page.
+- **Convert anything to PDF**: images (with OCR text layer), text/code files,
+  and Office documents (DOCX, XLSX, PPTX, RTF, ODT…) — converted PDFs land in
+  the same page folder.
+- Open attachments with the system viewer, resolve them in Explorer, or delete
+  them — all from the app.
+
+### Local storage & privacy
+
+- Everything lives under one root folder (`~/notie` by default) — see the
+  layout below.
+- **Collision-safe writes**: atomic file writes with retries and deferred
+  reconciliation, so having a file open in Explorer (or syncing on another
+  platform) never corrupts your data.
+- **Import folder** for device migration: copy your `notie` folder anywhere,
+  import it from Settings → Account, and all notes, images and files come back.
+- **One-time setup**: the welcome page asks your name once (shown in the
+  sidebar and Settings → Account) — that's the entire "account".
+
+### Updates
+
+Notie checks GitHub releases for new versions and installs them from the
+update banner or Settings → Updates.
 
 ## Running
 
@@ -50,7 +137,7 @@ Everything is stored under the data root (default `~/notie`, overridable via
 ```
 ~/notie/
 ├── manifest.json                 # marks this as a Notie folder (used by import)
-├── settings.json                 # theme, last session, onboarding state…
+├── settings.json                 # name, theme, last session, onboarding state…
 ├── attachments/                  # legacy/orphan attachments
 ├── templates/
 │   └── <template-id>.json
