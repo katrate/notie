@@ -102,7 +102,7 @@ login-free** app where:
 | `README.md` | Document offline mode, folder layout, import/migration. |
 
 ### Untouched
-`website/`, all views/stores (their `electronAPI` contract is preserved), `schema.sql`
+All views/stores (their `electronAPI` contract is preserved) and `schema.sql`
 (kept as historical reference of the cloud schema).
 
 ## Import-folder flow (device migration)
@@ -127,4 +127,4 @@ login-free** app where:
 
 - Migrating existing cloud (Supabase) data — credentials are not available in the repo
   (`.env.lock` is encrypted, code has placeholders); noted for the user as follow-up.
-- `website/` and CI workflow changes.
+- `schema.sql` and the CI workflow's build/release steps.

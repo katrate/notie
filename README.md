@@ -109,6 +109,23 @@ creation, sidebar toggle, view modes, the command palette and more.
 Notie checks GitHub releases for new versions and installs them from the
 update banner or Settings → Updates.
 
+## Screenshots
+
+**Main workspace:**
+
+![Main workspace](docs/screenshots/main-workspace.png)
+
+**Page types:**
+
+| | |
+|---|---|
+| ![Text editor](docs/screenshots/text-editor-page.png) | ![Table page](docs/screenshots/table-page.png) |
+| ![Board page](docs/screenshots/board-page.png) | ![Chart page](docs/screenshots/chart-page.png) |
+| ![Gallery page](docs/screenshots/gallery-page.png) | ![Dashboard page](docs/screenshots/dashboard-page.png) |
+| ![Folder page](docs/screenshots/folder-page.png) | ![Checklist page](docs/screenshots/checklist-page.png) |
+| ![Audio page](docs/screenshots/audio-page.png) | ![Video page](docs/screenshots/video-page.png) |
+| ![File page](docs/screenshots/file-page.png) | ![Canvas page](docs/screenshots/canvas-page.png) |
+
 ## Running
 
 ```bash
