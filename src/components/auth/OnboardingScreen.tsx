@@ -1,14 +1,45 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
+import { useProfileStore } from '../../stores/profileStore'
 
+/**
+ * First-run setup screen — the only "sign in" Notie ever asks for.
+ *
+ * The name field and the welcome/feature panel live on ONE page, and both are
+ * saved in a single step. Once completed (userName + onboardingCompleted in
+ * local profile settings) this screen never appears again.
+ */
 export function OnboardingScreen({ onComplete }: { onComplete: () => void }) {
   const [saving, setSaving] = useState(false)
+  const [name, setName] = useState('')
+  const [error, setError] = useState('')
+  const inputRef = useRef<HTMLInputElement>(null)
 
-  // Particles effect (same as auth screen)
-  // (Simplified: no theme wizard — custom themes are configured in Settings)
+  const savedName = useProfileStore(s => s.userName)
+
+  useEffect(() => {
+    void useProfileStore.getState().load()
+  }, [])
+
+  // A name already saved (e.g. imported from another device) → don't re-ask
+  useEffect(() => {
+    if (savedName) setName('')
+  }, [savedName])
+
+  const needsName = !savedName.trim()
 
   const handleGetStarted = async () => {
+    const trimmed = name.trim()
+    if (needsName && !trimmed) {
+      setError('Please enter your name')
+      inputRef.current?.focus()
+      return
+    }
     setSaving(true)
+    setError('')
     try {
+      if (trimmed) {
+        await useProfileStore.getState().setName(trimmed)
+      }
       await window.electronAPI?.mergeProfileSettings({
         theme: 'dark',
         accentColor: '#98cbff',
@@ -37,18 +68,50 @@ export function OnboardingScreen({ onComplete }: { onComplete: () => void }) {
           className="glass-panel rounded-[32px] p-8 md:p-10 flex flex-col items-center"
           style={{ animation: 'onboardingPop 0.5s cubic-bezier(0.34,1.56,0.64,1)' }}
         >
-          {/* Icon + Title */}
+          {/* Logo + Title */}
           <div className="mb-6 text-center">
-            <div className="w-16 h-16 rounded-2xl bg-primary/15 flex items-center justify-center mx-auto mb-4">
-              <span className="material-symbols-outlined text-[32px] text-primary" style={{ fontVariationSettings: "'FILL' 1, 'wght' 300" }}>
-                hub
-              </span>
+            <div className="w-16 h-16 rounded-2xl overflow-hidden mx-auto mb-4 border border-outline/15 shadow-lg">
+              <img src="logo.jpg" alt="Notie Logo" className="w-full h-full object-cover" />
             </div>
             <h1 className="text-3xl font-bold text-on-surface tracking-tight">Welcome to Notie</h1>
             <p className="text-sm text-on-surface-variant mt-2 max-w-md mx-auto">
               Your all-in-one workspace for notes, boards, charts, galleries, and more.
+              No account, no login — everything stays on this device.
             </p>
           </div>
+
+          {/* Name field — asked once, on this setup page */}
+          {needsName && (
+            <form
+              className="w-full max-w-xs mb-4"
+              onSubmit={(e) => {
+                e.preventDefault()
+                handleGetStarted()
+              }}
+            >
+              <label
+                htmlFor="notie-name"
+                className="block text-[11px] font-semibold text-on-surface-variant/80 uppercase tracking-wider mb-2 text-left"
+              >
+                Your name
+              </label>
+              <input
+                id="notie-name"
+                ref={inputRef}
+                type="text"
+                value={name}
+                maxLength={50}
+                placeholder="e.g. Alex"
+                onChange={(e) => {
+                  setName(e.target.value)
+                  if (error) setError('')
+                }}
+                disabled={saving}
+                className="w-full px-4 py-3 rounded-xl bg-on-surface/5 border border-outline/20 text-on-surface text-sm placeholder:text-on-surface-variant/40 focus:outline-none focus:border-primary/60 focus:bg-on-surface/10 transition-colors"
+              />
+              {error && <p className="text-xs text-error mt-2 text-left">{error}</p>}
+            </form>
+          )}
 
           {/* Feature highlights */}
           <div className="grid grid-cols-2 gap-3 w-full max-w-sm mb-8">
@@ -87,7 +150,7 @@ export function OnboardingScreen({ onComplete }: { onComplete: () => void }) {
           </button>
 
           <p className="text-xs text-on-surface-variant/50 mt-4">
-            You can customize themes in Settings anytime.
+            You can customize themes and your name in Settings anytime.
           </p>
         </div>
 
@@ -95,11 +158,11 @@ export function OnboardingScreen({ onComplete }: { onComplete: () => void }) {
         <div className="mt-6 flex justify-center items-center gap-4 opacity-30">
           <div className="flex items-center gap-2">
             <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-            <span className="text-[10px] text-on-surface-variant uppercase tracking-wider">Welcome</span>
+            <span className="text-[10px] text-on-surface-variant uppercase tracking-wider">Offline</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-[12px]">auto_awesome</span>
-            <span className="text-[10px] text-on-surface-variant uppercase tracking-wider">Simple · Powerful</span>
+            <span className="material-symbols-outlined text-[12px]">cloud_off</span>
+            <span className="text-[10px] text-on-surface-variant uppercase tracking-wider">Your data, your device</span>
           </div>
         </div>
       </div>

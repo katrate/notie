@@ -1,26 +1,63 @@
 import { app, BrowserWindow, ipcMain, dialog, shell, protocol, Menu } from 'electron'
+import { autoUpdater } from 'electron-updater'
 import { join, dirname } from 'path'
 import { fileURLToPath } from 'url'
-import { existsSync, copyFileSync, mkdirSync, statSync, readFileSync, writeFileSync, rmSync } from 'fs'
+import { existsSync, mkdirSync, statSync, readFileSync, writeFileSync } from 'fs'
 import { readFile } from 'fs/promises'
-import { autoUpdater } from 'electron-updater'
-import { createClient, type Session, type User } from '@supabase/supabase-js'
-import WebSocket from 'ws'
+import { LocalStore, type AttachContext } from './localStore'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://placeholder-project.supabase.co'
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'placeholder-anon-key'
-const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-  auth: {
-    flowType: 'pkce',
-    autoRefreshToken: true,
-    persistSession: false,
-    detectSessionInUrl: false,
-  },
-  realtime: {
-    transport: WebSocket,
-  },
-})
+
+/* ────────────────────────────────────────────────────────────────
+   Local-first storage
+   Everything lives under a single "notie" root folder (default
+   ~/notie) so the whole dataset is portable between devices via
+   the in-app "Import Notie folder" feature.
+   ──────────────────────────────────────────────────────────────── */
+
+function dataRootConfigPath() {
+  return join(app.getPath('userData'), 'notie-config.json')
+}
+
+function resolveDataRoot(): string {
+  try {
+    const cfg = JSON.parse(readFileSync(dataRootConfigPath(), 'utf-8')) as { dataRoot?: string }
+    if (cfg && typeof cfg.dataRoot === 'string' && cfg.dataRoot.trim()) return cfg.dataRoot.trim()
+  } catch {
+    /* first run — no config yet */
+  }
+  return join(app.getPath('home'), 'notie')
+}
+
+let store: LocalStore
+
+/** Notie runs fully offline: a fixed local session, no login ever. */
+const LOCAL_USER = {
+  id: 'local',
+  email: 'local@notie.local',
+  app_metadata: {} as Record<string, unknown>,
+  user_metadata: { display_name: 'Local User' },
+}
+
+function localSession() {
+  return { user: LOCAL_USER }
+}
+
+const isDev = !!process.env.VITE_DEV_SERVER_URL
+
+/** Wrap a synchronous store call into the standard { data } / { error } IPC shape. */
+function invoke<A extends unknown[], R>(fn: (...args: A) => R) {
+  return async (
+    _event: Electron.IpcMainInvokeEvent,
+    ...args: A
+  ): Promise<{ data?: R; error?: string }> => {
+    try {
+      return { data: fn(...args) }
+    } catch (err: unknown) {
+      return { error: err instanceof Error ? err.message : 'Request failed' }
+    }
+  }
+}
 
 // Register custom scheme as privileged before app is ready
 protocol.registerSchemesAsPrivileged([
@@ -37,94 +74,6 @@ protocol.registerSchemesAsPrivileged([
 ])
 
 let mainWindow: BrowserWindow | null = null
-let authSession: Session | null = null
-
-type CacheEntry<T> = { data: T; expiresAt: number }
-const CACHE_TTL_MS = 60_000
-const readCache = new Map<string, CacheEntry<unknown>>()
-
-function sessionPath() {
-  return join(app.getPath('userData'), 'supabase-session.json')
-}
-
-function publicUser(user: User | null | undefined) {
-  if (!user) return null
-  return {
-    id: user.id,
-    email: user.email,
-    app_metadata: user.app_metadata,
-    user_metadata: user.user_metadata,
-  }
-}
-
-function publicSession(session: Session | null) {
-  if (!session) return null
-  return {
-    expires_at: session.expires_at,
-    user: publicUser(session.user),
-  }
-}
-
-function broadcastAuthState() {
-  mainWindow?.webContents.send('auth:state-changed', publicSession(authSession))
-}
-
-function clearReadCache(prefix?: string) {
-  if (!prefix) {
-    readCache.clear()
-    return
-  }
-  for (const key of readCache.keys()) {
-    if (key.startsWith(prefix)) readCache.delete(key)
-  }
-}
-
-async function cached<T>(key: string, loader: () => Promise<T>, ttl = CACHE_TTL_MS): Promise<T> {
-  const entry = readCache.get(key) as CacheEntry<T> | undefined
-  if (entry && entry.expiresAt > Date.now()) return entry.data
-  const data = await loader()
-  readCache.set(key, { data, expiresAt: Date.now() + ttl })
-  return data
-}
-
-async function restoreAuthSession() {
-  try {
-    if (!existsSync(sessionPath())) return
-    const stored = JSON.parse(readFileSync(sessionPath(), 'utf-8')) as Session
-    const { data, error } = await supabase.auth.setSession({
-      access_token: stored.access_token,
-      refresh_token: stored.refresh_token,
-    })
-    if (error) throw error
-    authSession = data.session
-  } catch {
-    authSession = null
-    try { rmSync(sessionPath()) } catch { /* ignore */ }
-  }
-}
-
-function persistAuthSession(session: Session | null) {
-  authSession = session
-  clearReadCache()
-  if (!session) {
-    try { rmSync(sessionPath()) } catch { /* ignore */ }
-    broadcastAuthState()
-    return
-  }
-  writeFileSync(sessionPath(), JSON.stringify(session), 'utf-8')
-  broadcastAuthState()
-}
-
-async function requireUser() {
-  if (!authSession) throw new Error('Not authenticated')
-  const { data, error } = await supabase.auth.getUser(authSession.access_token)
-  if (error || !data.user) throw new Error(error?.message || 'Not authenticated')
-  return data.user
-}
-
-function throwIfError(error: { message?: string } | null) {
-  if (error) throw new Error(error.message || 'Request failed')
-}
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -132,7 +81,6 @@ function createWindow() {
     height: 800,
     minWidth: 900,
     minHeight: 600,
-    maximized: true,
     icon: join(__dirname, process.env.VITE_DEV_SERVER_URL ? '../public/logo.png' : '../dist/logo.png'),
     webPreferences: {
       preload: join(__dirname, 'preload.js'),
@@ -140,6 +88,7 @@ function createWindow() {
       nodeIntegration: false,
     },
   })
+  mainWindow.maximize()
 
   if (process.env.VITE_DEV_SERVER_URL) {
     mainWindow.loadURL(process.env.VITE_DEV_SERVER_URL)
@@ -148,9 +97,7 @@ function createWindow() {
   }
 }
 
-/* ── Auto Updater ── */
-
-const isDev = !!process.env.VITE_DEV_SERVER_URL
+/* ── Auto Updater (GitHub releases — works like the original app) ── */
 
 if (!isDev) {
   autoUpdater.autoDownload = false
@@ -180,10 +127,13 @@ if (!isDev) {
   })
 }
 
-app.whenReady().then(async () => {
-  await restoreAuthSession()
+app.whenReady().then(() => {
+  store = new LocalStore(resolveDataRoot(), {
+    legacyAttachmentsDir: join(app.getPath('userData'), 'attachments'),
+  })
+  store.init()
 
-  // Register custom protocol to serve attachment files as URLs
+  // Serve attachment files (media added into pages) as URLs
   protocol.handle('notie-attachment', async (request) => {
     const url = new URL(request.url)
     // The filename is in the hostname (not pathname) for URLs like:
@@ -195,7 +145,11 @@ app.whenReady().then(async () => {
     }
     // Safe percent-decode
     if (storedName.includes('%')) {
-      try { storedName = decodeURIComponent(storedName) } catch { /* keep as-is */ }
+      try {
+        storedName = decodeURIComponent(storedName)
+      } catch {
+        /* keep as-is */
+      }
     }
     // Remove trailing slash if present
     storedName = storedName.replace(/\/+$/, '')
@@ -206,8 +160,10 @@ app.whenReady().then(async () => {
     if (!storedName) {
       return new Response('Not Found', { status: 404 })
     }
-    const attachmentsDir = join(app.getPath('userData'), 'attachments')
-    const filePath = join(attachmentsDir, storedName)
+    const filePath = store.resolveAttachment(storedName)
+    if (!filePath || !existsSync(filePath)) {
+      return new Response('Not Found', { status: 404 })
+    }
     try {
       const data = await readFile(filePath)
       return new Response(data, {
@@ -220,9 +176,8 @@ app.whenReady().then(async () => {
 
   Menu.setApplicationMenu(null)
   createWindow()
-  broadcastAuthState()
 
-  // Check for updates shortly after startup (only in production)
+  // Check for updates shortly after startup (production only)
   if (!isDev) {
     setTimeout(() => {
       autoUpdater.checkForUpdates().catch(() => {
@@ -240,329 +195,168 @@ app.on('activate', () => {
   if (BrowserWindow.getAllWindows().length === 0) createWindow()
 })
 
-/* ── IPC Handlers ── */
-
-ipcMain.handle('auth:getSession', async () => publicSession(authSession))
-
-ipcMain.handle('auth:getUser', async () => publicUser(authSession?.user))
-
-ipcMain.handle('auth:signIn', async (_event, credentials: { email: string; password: string }) => {
-  const { data, error } = await supabase.auth.signInWithPassword(credentials)
-  if (error) return { error: error.message }
-  persistAuthSession(data.session)
-  return { session: publicSession(data.session), user: publicUser(data.user) }
+app.on('before-quit', () => {
+  store?.flushPending()
+  store?.dispose()
 })
 
-ipcMain.handle('auth:signUp', async (_event, credentials: { email: string; password: string }) => {
-  const { data, error } = await supabase.auth.signUp(credentials)
-  if (error) return { error: error.message }
-  if (data.session) persistAuthSession(data.session)
-  return { session: publicSession(data.session), user: publicUser(data.user) }
-})
+/* ── Auth (offline — no login, no network) ── */
 
-ipcMain.handle('auth:signOut', async () => {
-  const { error } = await supabase.auth.signOut()
-  persistAuthSession(null)
-  if (error) return { error: error.message }
-  return { success: true }
-})
+ipcMain.handle('auth:getSession', async () => localSession())
 
-ipcMain.handle('data:fetchProjects', async () => {
-  try {
-    await requireUser()
-    const data = await cached('projects', async () => {
-      const result = await supabase
-        .from('projects')
-        .select('*')
-        .order('position', { ascending: true })
-        .order('created_at', { ascending: false })
-      throwIfError(result.error)
-      return result.data || []
-    })
-    return { data }
-  } catch (err: any) {
-    return { error: err?.message || 'Failed to fetch projects' }
-  }
-})
+ipcMain.handle('auth:getUser', async () => LOCAL_USER)
 
-ipcMain.handle('data:fetchPages', async (_event, projectId: string) => {
-  try {
-    await requireUser()
-    const data = await cached(`pages:${projectId}`, async () => {
-      const result = await supabase
-        .from('pages')
-        .select('*')
-        .eq('project_id', projectId)
-        .order('position', { ascending: true })
-      throwIfError(result.error)
-      return result.data || []
-    })
-    return { data }
-  } catch (err: any) {
-    return { error: err?.message || 'Failed to fetch pages' }
-  }
-})
+ipcMain.handle('auth:signIn', async () => ({
+  error: 'Notie runs fully offline — no account is needed.',
+}))
 
-ipcMain.handle('data:fetchStandalonePages', async () => {
-  try {
-    await requireUser()
-    const data = await cached('pages:standalone', async () => {
-      const result = await supabase
-        .from('pages')
-        .select('*')
-        .is('project_id', null)
-        .order('created_at', { ascending: false })
-      throwIfError(result.error)
-      return result.data || []
-    })
-    return { data }
-  } catch (err: any) {
-    return { error: err?.message || 'Failed to fetch standalone pages' }
-  }
-})
+ipcMain.handle('auth:signUp', async () => ({
+  error: 'Notie runs fully offline — no account is needed.',
+}))
 
-ipcMain.handle('data:getProfileSettings', async () => {
-  try {
-    const user = await requireUser()
-    const settings = await cached(`profile:${user.id}`, async () => {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('settings')
-        .eq('id', user.id)
-        .maybeSingle()
-      throwIfError(error)
-      return (data?.settings as Record<string, any>) || {}
-    })
-    return { data: settings }
-  } catch (err: any) {
-    return { error: err?.message || 'Failed to fetch profile settings' }
-  }
-})
+ipcMain.handle('auth:signOut', async () => ({
+  error: 'Not available in offline mode — your data stays on this device.',
+}))
 
-ipcMain.handle('data:mergeProfileSettings', async (_event, settingsPatch: Record<string, any>) => {
-  try {
-    const user = await requireUser()
-    const { data: profile, error: fetchError } = await supabase
-      .from('profiles')
-      .select('settings')
-      .eq('id', user.id)
-      .maybeSingle()
-    throwIfError(fetchError)
-    const settings = { ...((profile?.settings as Record<string, any>) || {}), ...settingsPatch }
-    const { error } = await supabase.from('profiles').upsert({ id: user.id, settings })
-    throwIfError(error)
-    readCache.set(`profile:${user.id}`, { data: settings, expiresAt: Date.now() + CACHE_TTL_MS })
-    return { data: settings }
-  } catch (err: any) {
-    return { error: err?.message || 'Failed to save profile settings' }
-  }
-})
+/* ── Data (all local) ── */
 
-ipcMain.handle('data:checkNeedsOnboarding', async () => {
-  try {
-    const user = await requireUser()
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('settings')
-      .eq('id', user.id)
-      .maybeSingle()
-    throwIfError(error)
-    if (!data || !data.settings) return { data: true }
-    const settings = data.settings as Record<string, any>
-    if (settings.onboardingCompleted) return { data: false }
-    if (settings.lastProjectId || settings.lastPageId || settings.expandedProjects) return { data: false }
-    return { data: true }
-  } catch {
-    return { data: false }
-  }
-})
+ipcMain.handle('data:fetchProjects', invoke(() => store.listProjects()))
 
-ipcMain.handle('data:createProject', async (_event, payload: { name: string; layout_type: string }) => {
-  try {
-    const user = await requireUser()
-    const { data, error } = await supabase
-      .from('projects')
-      .insert({ name: payload.name, layout_type: payload.layout_type, icon: 'folder', user_id: user.id })
-      .select()
-      .single()
-    throwIfError(error)
-    clearReadCache('projects')
-    return { data }
-  } catch (err: any) {
-    return { error: err?.message || 'Failed to create project' }
-  }
-})
+ipcMain.handle(
+  'data:fetchPages',
+  invoke((projectId: string) => store.listPages(projectId)),
+)
 
-ipcMain.handle('data:createPage', async (_event, payload: { projectId: string | null; title: string; type: string; metadata?: any; icon?: string | null }) => {
-  try {
-    const user = await requireUser()
-    const { data, error } = await supabase
-      .from('pages')
-      .insert({
-        project_id: payload.projectId,
+ipcMain.handle('data:fetchStandalonePages', invoke(() => store.listPages(null)))
+
+ipcMain.handle('data:getProfileSettings', invoke(() => store.getSettings()))
+
+ipcMain.handle(
+  'data:mergeProfileSettings',
+  invoke((settingsPatch: Record<string, unknown>) => store.mergeSettings(settingsPatch)),
+)
+
+ipcMain.handle('data:checkNeedsOnboarding', invoke(() => store.needsOnboarding()))
+
+ipcMain.handle(
+  'data:createProject',
+  invoke((payload: { name: string; layout_type: string }) => store.createProject(payload)),
+)
+
+ipcMain.handle(
+  'data:createPage',
+  invoke(
+    (payload: {
+      projectId: string | null
+      title: string
+      type: string
+      metadata?: Record<string, unknown>
+      icon?: string | null
+    }) =>
+      store.createPage({
+        projectId: payload.projectId ?? null,
         title: payload.title,
         type: payload.type,
-        metadata: payload.metadata || {},
-        icon: payload.icon || null,
-        user_id: user.id,
-      })
-      .select()
-      .single()
-    throwIfError(error)
-    clearReadCache(payload.projectId ? `pages:${payload.projectId}` : 'pages:standalone')
-    return { data }
-  } catch (err: any) {
-    return { error: err?.message || 'Failed to create page' }
+        metadata: payload.metadata,
+        icon: payload.icon ?? null,
+      }),
+  ),
+)
+
+ipcMain.handle(
+  'data:updatePage',
+  invoke((payload: { pageId: string; updates: Record<string, unknown> }) => {
+    const row = store.updatePage(payload.pageId, payload.updates)
+    if (!row) throw new Error('Page not found')
+    return row
+  }),
+)
+
+ipcMain.handle(
+  'data:updateProject',
+  invoke((payload: { projectId: string; updates: Record<string, unknown> }) => {
+    const row = store.updateProject(payload.projectId, payload.updates)
+    if (!row) throw new Error('Project not found')
+    return row
+  }),
+)
+
+ipcMain.handle(
+  'data:deleteProject',
+  invoke((projectId: string) => {
+    store.deleteProject(projectId)
+    return true
+  }),
+)
+
+ipcMain.handle(
+  'data:deletePages',
+  invoke((pageIds: string[]) => {
+    store.deletePages(pageIds)
+    return true
+  }),
+)
+
+ipcMain.handle('data:fetchTemplates', invoke(() => store.listTemplates()))
+
+ipcMain.handle(
+  'data:createTemplate',
+  invoke((payload: Record<string, unknown>) => store.createTemplate(payload)),
+)
+
+ipcMain.handle(
+  'data:updateTemplate',
+  invoke((payload: { templateId: string; updates: Record<string, unknown> }) => {
+    const row = store.updateTemplate(payload.templateId, payload.updates)
+    if (!row) throw new Error('Template not found')
+    return row
+  }),
+)
+
+ipcMain.handle(
+  'data:deleteTemplate',
+  invoke((templateId: string) => {
+    store.deleteTemplate(templateId)
+    return true
+  }),
+)
+
+ipcMain.handle(
+  'data:fetchGraphData',
+  invoke((projectId: string) => store.getGraph(projectId)),
+)
+
+ipcMain.handle(
+  'data:addGraphNode',
+  invoke((node: Record<string, unknown>) => store.addGraphNode(node)),
+)
+
+/* ── Data root / import (device migration) ── */
+
+// Returns a plain string (not the { data } IPC envelope — the settings UI
+// renders this value directly as a React child).
+ipcMain.handle('data:getDataRoot', async () => store.getDataRoot())
+
+ipcMain.handle('data:importFolder', async () => {
+  try {
+    const options = {
+      title: 'Select the Notie folder to import (from another device)',
+      properties: ['openDirectory'] as Array<'openDirectory'>,
+      buttonLabel: 'Import folder',
+    }
+    const result = mainWindow
+      ? await dialog.showOpenDialog(mainWindow, options)
+      : await dialog.showOpenDialog(options)
+    if (result.canceled || !result.filePaths[0]) return { canceled: true }
+    const imported = store.importFromFolder(result.filePaths[0])
+    store.flushPending()
+    return { data: imported }
+  } catch (err: unknown) {
+    return { error: err instanceof Error ? err.message : 'Import failed' }
   }
 })
 
-ipcMain.handle('data:updatePage', async (_event, payload: { pageId: string; updates: Record<string, any> }) => {
-  try {
-    await requireUser()
-    const { error } = await supabase
-      .from('pages')
-      .update({ ...payload.updates, updated_at: new Date().toISOString() })
-      .eq('id', payload.pageId)
-    throwIfError(error)
-    clearReadCache('pages:')
-    return { success: true }
-  } catch (err: any) {
-    return { error: err?.message || 'Failed to update page' }
-  }
-})
-
-ipcMain.handle('data:updateProject', async (_event, payload: { projectId: string; updates: Record<string, any> }) => {
-  try {
-    await requireUser()
-    const { error } = await supabase
-      .from('projects')
-      .update({ ...payload.updates, updated_at: new Date().toISOString() })
-      .eq('id', payload.projectId)
-    throwIfError(error)
-    clearReadCache('projects')
-    return { success: true }
-  } catch (err: any) {
-    return { error: err?.message || 'Failed to update project' }
-  }
-})
-
-ipcMain.handle('data:deleteProject', async (_event, projectId: string) => {
-  try {
-    await requireUser()
-    const { error } = await supabase.from('projects').delete().eq('id', projectId)
-    throwIfError(error)
-    clearReadCache()
-    return { success: true }
-  } catch (err: any) {
-    return { error: err?.message || 'Failed to delete project' }
-  }
-})
-
-ipcMain.handle('data:deletePages', async (_event, pageIds: string[]) => {
-  try {
-    await requireUser()
-    const { error } = await supabase.from('pages').delete().in('id', pageIds)
-    throwIfError(error)
-    clearReadCache('pages:')
-    return { success: true }
-  } catch (err: any) {
-    return { error: err?.message || 'Failed to delete pages' }
-  }
-})
-
-ipcMain.handle('data:fetchTemplates', async () => {
-  try {
-    await requireUser()
-    const data = await cached('templates', async () => {
-      const { data, error } = await supabase
-        .from('templates')
-        .select('*')
-        .order('created_at', { ascending: false })
-      throwIfError(error)
-      return data || []
-    })
-    return { data }
-  } catch (err: any) {
-    return { error: err?.message || 'Failed to fetch templates' }
-  }
-})
-
-ipcMain.handle('data:createTemplate', async (_event, payload: Record<string, any>) => {
-  try {
-    const user = await requireUser()
-    const { data, error } = await supabase
-      .from('templates')
-      .insert({ ...payload, user_id: user.id })
-      .select()
-      .single()
-    throwIfError(error)
-    clearReadCache('templates')
-    return { data }
-  } catch (err: any) {
-    return { error: err?.message || 'Failed to create template' }
-  }
-})
-
-ipcMain.handle('data:updateTemplate', async (_event, payload: { templateId: string; updates: Record<string, any> }) => {
-  try {
-    await requireUser()
-    const { error } = await supabase
-      .from('templates')
-      .update({ ...payload.updates, updated_at: new Date().toISOString() })
-      .eq('id', payload.templateId)
-    throwIfError(error)
-    clearReadCache('templates')
-    return { success: true }
-  } catch (err: any) {
-    return { error: err?.message || 'Failed to update template' }
-  }
-})
-
-ipcMain.handle('data:deleteTemplate', async (_event, templateId: string) => {
-  try {
-    await requireUser()
-    const { error } = await supabase.from('templates').delete().eq('id', templateId)
-    throwIfError(error)
-    clearReadCache('templates')
-    return { success: true }
-  } catch (err: any) {
-    return { error: err?.message || 'Failed to delete template' }
-  }
-})
-
-ipcMain.handle('data:fetchGraphData', async (_event, projectId: string) => {
-  try {
-    await requireUser()
-    const data = await cached(`graph:${projectId}`, async () => {
-      const [nodes, edges] = await Promise.all([
-        supabase.from('graph_nodes').select('*').eq('project_id', projectId),
-        supabase.from('graph_edges').select('*').eq('project_id', projectId),
-      ])
-      throwIfError(nodes.error)
-      throwIfError(edges.error)
-      return { nodes: nodes.data || [], edges: edges.data || [] }
-    })
-    return { data }
-  } catch (err: any) {
-    return { error: err?.message || 'Failed to fetch graph data' }
-  }
-})
-
-ipcMain.handle('data:addGraphNode', async (_event, node: Record<string, any>) => {
-  try {
-    const user = await requireUser()
-    const { data, error } = await supabase
-      .from('graph_nodes')
-      .insert({ ...node, user_id: user.id })
-      .select()
-      .single()
-    throwIfError(error)
-    if (node.project_id) clearReadCache(`graph:${node.project_id}`)
-    return { data }
-  } catch (err: any) {
-    return { error: err?.message || 'Failed to add graph node' }
-  }
-})
+/* ── Auto Updates ── */
 
 ipcMain.handle('update:check', async () => {
   if (isDev) return { error: 'Cannot check for updates in development mode' }
@@ -589,32 +383,32 @@ ipcMain.handle('update:install', async () => {
   return { success: true }
 })
 
-ipcMain.handle('update:getVersion', async () => {
-  return app.getVersion()
-})
+ipcMain.handle('update:getVersion', async () => app.getVersion())
 
 /* ── Other IPC Handlers ── */
 
-ipcMain.handle('dialog:openFile', async (_event, options: { multiple?: boolean; title?: string; filters?: { name: string; extensions: string[] }[] }) => {
-  const result = await dialog.showOpenDialog({
-    multiple: options.multiple ?? false,
-    title: options.title ?? 'Select a file',
-    filters: options.filters,
-  })
-  return result.filePaths
-})
+ipcMain.handle(
+  'dialog:openFile',
+  async (
+    _event,
+    options: {
+      multiple?: boolean
+      title?: string
+      filters?: { name: string; extensions: string[] }[]
+    },
+  ) => {
+    const result = await dialog.showOpenDialog({
+      title: options.title ?? 'Select a file',
+      filters: options.filters,
+      properties: options.multiple ? ['multiSelections'] : [],
+    })
+    return result.filePaths
+  },
+)
 
-ipcMain.handle('file:attach', async (_event, sourcePath: string) => {
-  const attachmentsDir = join(app.getPath('userData'), 'attachments')
-  if (!existsSync(attachmentsDir)) {
-    mkdirSync(attachmentsDir, { recursive: true })
-  }
-  const origName = sourcePath.split(/[\\/]/).pop() || 'file'
-  const destName = `${Date.now()}_${origName}`
-  copyFileSync(sourcePath, join(attachmentsDir, destName))
-  const stats = statSync(join(attachmentsDir, destName))
-  return { name: destName, size: stats.size }
-})
+ipcMain.handle('file:attach', (_event, sourcePath: string, context?: AttachContext) =>
+  store.attach(sourcePath, context ?? {}),
+)
 
 ipcMain.handle('file:exists', async (_event, filePath: string) => {
   return existsSync(filePath)
@@ -625,8 +419,11 @@ ipcMain.handle('file:openPath', async (_event, filePath: string) => {
 })
 
 ipcMain.handle('file:resolveAttachmentPath', async (_event, storedName: string) => {
-  const attachmentsDir = join(app.getPath('userData'), 'attachments')
-  return join(attachmentsDir, storedName)
+  return store.resolveAttachment(storedName) ?? ''
+})
+
+ipcMain.handle('file:deleteAttachment', async (_event, storedName: string) => {
+  return { success: store.deleteAttachment(storedName) }
 })
 
 /** ── Helpers ── */
@@ -636,11 +433,11 @@ ipcMain.handle('file:resolveAttachmentPath', async (_event, storedName: string) 
  *  Everything else (newlines, arrows, emoji, CJK, etc.) gets replaced with spaces. */
 function sanitizeForPdfText(text: string): string {
   return text
-    .replace(/\r?\n/g, ' ')        // newlines
+    .replace(/\r?\n/g, ' ') // newlines
     .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '') // other control chars
-    .replace(/\t/g, ' ')             // tabs
-    .replace(/[^\x20-\x7E\xA0-\xFF]/g, ' ')  // any non-WinAnsi Unicode
-    .replace(/  +/g, ' ')            // collapse multiple spaces
+    .replace(/\t/g, ' ') // tabs
+    .replace(/[^\x20-\x7E\xA0-\xFF]/g, ' ') // any non-WinAnsi Unicode
+    .replace(/  +/g, ' ') // collapse multiple spaces
     .trim()
 }
 
@@ -648,7 +445,7 @@ function sanitizeForPdfText(text: string): string {
 
 interface OcrWord {
   text: string
-  x: number  // PDF point coords (US Letter space 612x792)
+  x: number // PDF point coords (US Letter space 612x792)
   y: number
   w: number
   h: number
@@ -669,7 +466,8 @@ async function runImageOcr(
     const { data } = await worker.recognize(imagePath)
     await worker.terminate()
 
-    if (!data.words || data.words.length === 0) return []
+    const words = (data as { words?: Array<{ text: string; bbox: { x0: number; y0: number; x1: number; y1: number } }> }).words
+    if (!words || words.length === 0) return []
 
     const pageWidth = 612
     const pageHeight = 792
@@ -683,26 +481,27 @@ async function runImageOcr(
     const imgY = (pageHeight - renderedH) / 2
 
     // Filter out very short text (likely noise)
-    const goodWords = data.words.filter((w: any) => w.text && w.text.length >= 2 && w.bbox)
+    const goodWords = words.filter(w => w.text && w.text.length >= 2 && w.bbox)
 
     return goodWords.map((w: any) => ({
       text: w.text,
       x: imgX + w.bbox.x0 * scale,
-      y: imgY + (imgHeight - w.bbox.y1) * scale,   // flip Y: image top → PDF bottom
+      y: imgY + (imgHeight - w.bbox.y1) * scale, // flip Y: image top → PDF bottom
       w: (w.bbox.x1 - w.bbox.x0) * scale,
       h: (w.bbox.y1 - w.bbox.y0) * scale,
     }))
   } catch {
-    return []  // OCR is best-effort
+    return [] // OCR is best-effort
   }
 }
 
 /**
- * Convert a source file to PDF and save to attachments directory.
+ * Convert a source file to PDF and save it into the owning folder's
+ * attachments directory (page folder → project folder → root).
  * Supports: images, text/code files, Office docs (via mammoth/xlsx), PSB (via sharp)
  */
-ipcMain.handle('file:convertToPdf', async (_event, sourcePath: string) => {
-  const attachmentsDir = join(app.getPath('userData'), 'attachments')
+ipcMain.handle('file:convertToPdf', async (_event, sourcePath: string, context?: AttachContext) => {
+  const attachmentsDir = store.attachmentDir(context ?? {})
   if (!existsSync(attachmentsDir)) {
     mkdirSync(attachmentsDir, { recursive: true })
   }
@@ -711,6 +510,8 @@ ipcMain.handle('file:convertToPdf', async (_event, sourcePath: string) => {
   const origName = sourcePath.split(/[\\/]/).pop() || 'document'
   const pdfName = `${Date.now()}_${origName.replace(/\.[^.]+$/, '')}.pdf`
   const pdfPath = join(attachmentsDir, pdfName)
+  // Reserve the name immediately so nothing else can claim it
+  store.registerAttachment(pdfName, pdfPath)
 
   // ── Image formats that pdf-lib handles directly ──
   const imageDirectExts = ['png', 'jpg', 'jpeg']
@@ -828,7 +629,7 @@ ipcMain.handle('file:convertToPdf', async (_event, sourcePath: string) => {
       const fontSize = 10
       const lineHeight = fontSize * 1.4
       const margin = 40
-      const pageWidth = 612  // US Letter
+      const pageWidth = 612 // US Letter
       const pageHeight = 792
       const maxWidth = pageWidth - margin * 2
       const maxLinesPerPage = Math.floor((pageHeight - margin * 2) / lineHeight)
@@ -1022,16 +823,5 @@ ipcMain.handle('file:convertToPdf', async (_event, sourcePath: string) => {
     const code = err?.code || 'UNKNOWN'
     const msg = err?.message || 'Conversion failed'
     return { error: `[${code}] ${msg}` }
-  }
-})
-
-ipcMain.handle('file:deleteAttachment', async (_event, storedName: string) => {
-  const attachmentsDir = join(app.getPath('userData'), 'attachments')
-  const filePath = join(attachmentsDir, storedName)
-  try {
-    rmSync(filePath)
-    return { success: true }
-  } catch {
-    return { success: false }
   }
 })

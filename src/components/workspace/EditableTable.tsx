@@ -1625,7 +1625,8 @@ function CellEditor({ col, value, onChange, isPrimary }: { col: TableColumn; val
         const selected = await api.openFileDialog({ multiple: false, title: 'Select a file' });
         if (!selected || selected.length === 0) return;
         const srcPath = selected[0];
-        const result = await api.attachFile(srcPath);
+        const { activePageId: currentPageId, activeProjectId: currentProjectId } = useProjectStore.getState();
+        const result = await api.attachFile(srcPath, { pageId: currentPageId, projectId: currentProjectId });
         onChange(result.name);
         useToastStore.getState().toast('File attached successfully.', 'success');
       } catch (err) {

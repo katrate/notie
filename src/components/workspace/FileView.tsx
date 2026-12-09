@@ -135,9 +135,13 @@ export function FileView() {
       const selected = await api.openFileDialog({ multiple: true, title: 'Select files' })
       if (!selected || selected.length === 0) return
 
+      const attachContext = {
+        pageId: activePageId,
+        projectId: useProjectStore.getState().activeProjectId,
+      }
       const newFiles: FileItem[] = []
       for (const srcPath of selected) {
-        const result = await api.attachFile(srcPath)
+        const result = await api.attachFile(srcPath, attachContext)
         const origName = srcPath.split(/[\\/]/).pop() || result.name
         newFiles.push({
           id: `file_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,

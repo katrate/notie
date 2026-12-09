@@ -1,18 +1,18 @@
 {
   "name": "notie",
   "private": true,
-  "version": "0.1.11",
+  "version": "1.0.0",
   "main": "dist-electron/main.js",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "dist": "npm run build && electron-builder",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run"
   },
   "dependencies": {
     "@dagrejs/dagre": "^3.0.0",
-    "@supabase/supabase-js": "^2.106.1",
     "@tailwindcss/typography": "^0.5.19",
     "@tailwindcss/vite": "^4.3.0",
     "@tiptap/extension-code-block-lowlight": "^3.23.6",
@@ -27,10 +27,9 @@
     "@tiptap/starter-kit": "^3.23.6",
     "@types/xlsx": "^0.0.35",
     "@xyflow/react": "^12.10.2",
-    "bufferutil": "^4.1.0",
     "clsx": "^2.1.1",
     "d3-force": "^3.0.0",
-    "electron-updater": "^6.8.3",
+    "electron-updater": "^6.8.11",
     "jszip": "^3.10.1",
     "lucide-react": "^1.16.0",
     "mammoth": "^1.12.0",
@@ -47,8 +46,6 @@
     "tailwind-merge": "^3.6.0",
     "tailwindcss": "^4.3.0",
     "tesseract.js": "^7.0.0",
-    "utf-8-validate": "^6.0.6",
-    "ws": "^8.21.0",
     "xlsx": "^0.18.5",
     "zustand": "^5.0.13"
   },
@@ -63,7 +60,8 @@
     "typescript": "~5.8.3",
     "vite": "^7.0.4",
     "vite-plugin-electron": "^0.28.0",
-    "vite-plugin-electron-renderer": "^0.14.0"
+    "vite-plugin-electron-renderer": "^0.14.0",
+    "vitest": "^5.1.2"
   },
   "build": {
     "appId": "com.notie.dev",

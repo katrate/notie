@@ -60,14 +60,16 @@ interface ElectronAPI {
   deleteTemplate(templateId: string): Promise<ApiResult>
   fetchGraphData(projectId: string): Promise<ApiResult>
   addGraphNode(node: Record<string, any>): Promise<ApiResult>
+  getDataRoot(): Promise<string>
+  importFolder(): Promise<ApiResult<{ projects: number; pages: number; templates: number; attachments: number; skipped: number } | undefined> & { canceled?: boolean }>
 
   // File operations
   openFileDialog(options: { multiple?: boolean; title?: string; filters?: { name: string; extensions: string[] }[] }): Promise<string[]>
-  attachFile(sourcePath: string): Promise<{ name: string; size: number }>
+  attachFile(sourcePath: string, context?: { pageId?: string | null; projectId?: string | null }): Promise<{ name: string; size: number }>
   fileExists(filePath: string): Promise<boolean>
   openPath(filePath: string): Promise<void>
   resolveAttachmentPath(storedName: string): Promise<string>
-  convertToPdf(sourcePath: string): Promise<{ name: string; size?: number; originalName?: string; error?: string; ocrWords?: { text: string; x: number; y: number; w: number; h: number }[]; sourceFormat?: string }>
+  convertToPdf(sourcePath: string, context?: { pageId?: string | null; projectId?: string | null }): Promise<{ name: string; size?: number; originalName?: string; error?: string; ocrWords?: { text: string; x: number; y: number; w: number; h: number }[]; sourceFormat?: string }>
   deleteAttachment(storedName: string): Promise<{ success: boolean }>
 
   // Auto-update

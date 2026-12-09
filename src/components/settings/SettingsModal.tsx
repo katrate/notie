@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { useAuthStore } from '../../stores/authStore'
 import { useTemplateStore } from '../../stores/templateStore'
 import { useProjectStore } from '../../stores/projectStore'
+import { useToastStore } from '../../stores/toastStore'
+import { useProfileStore } from '../../stores/profileStore'
 import { Tooltip } from '../Tooltip'
 import { useShortcutStore, SHORTCUT_DEFS, type ShortcutCombo, isMacPlatform } from '../../stores/shortcutStore'
 import { ShortcutCapture } from './ShortcutCapture'
@@ -17,21 +18,70 @@ function SettingsModalContent({ onClose }: { onClose: () => void }) {
   const [activeTab, setActiveTab] = useState<Tab>('account')
   const [appVersion, setAppVersion] = useState('')
   const currentVersion = appVersion
-  const { user, signOut } = useAuthStore()
+  const [dataRoot, setDataRoot] = useState('')
+  const [importing, setImporting] = useState(false)
+  const userName = useProfileStore(s => s.userName)
+  const [editingName, setEditingName] = useState(false)
+  const [nameDraft, setNameDraft] = useState('')
+  const toast = useToastStore(s => s.toast)
 
-  // Fetch current version for footer display
+  // Fetch current version, local data folder and profile name for display
   useEffect(() => {
     if (window.electronAPI) {
       window.electronAPI.getAppVersion().then(setAppVersion)
+      window.electronAPI.getDataRoot().then(setDataRoot).catch(() => {})
     }
+    void useProfileStore.getState().load()
   }, [])
   const { customTheme, themeMode, setCustomTheme, setThemeMode } = useThemeStore()
   const [capturingId, setCapturingId] = useState<string | null>(null)
   const { getDisplayString, setShortcut, resetShortcut, resetAll } = useShortcutStore()
 
-  const handleSignOut = async () => {
-    await signOut()
-    onClose()
+  const handleOpenDataFolder = async () => {
+    if (dataRoot) await window.electronAPI?.openPath(dataRoot)
+  }
+
+  const handleSaveName = async () => {
+    const trimmed = nameDraft.trim()
+    if (!trimmed) {
+      setEditingName(false)
+      setNameDraft('')
+      return
+    }
+    try {
+      await useProfileStore.getState().setName(trimmed)
+      setEditingName(false)
+      setNameDraft('')
+      toast('Name updated', 'success', 1500)
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Could not save name', 'error')
+    }
+  }
+
+  const handleImportFolder = async () => {
+    const api = window.electronAPI
+    if (!api || importing) return
+    setImporting(true)
+    try {
+      const result = await api.importFolder()
+      if (result.canceled) return
+      if (result.error) {
+        toast(result.error, 'error')
+        return
+      }
+      const imported = result.data
+      if (!imported) return
+      toast(
+        `Imported ${imported.projects} project(s), ${imported.pages} page(s) and ${imported.attachments} file(s). Reloading…`,
+        'success',
+        3000,
+      )
+      setTimeout(() => window.location.reload(), 1600)
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Import failed', 'error')
+    } finally {
+      setImporting(false)
+    }
   }
 
   return (
@@ -66,25 +116,89 @@ function SettingsModalContent({ onClose }: { onClose: () => void }) {
           <div className="flex-1 p-6 overflow-y-auto max-h-[60vh]">
           {activeTab === 'account' && (
             <div className="space-y-6">
-              {/* User info */}
+              {/* Profile card — name shown here, editable inline */}
               <div className="flex items-center gap-4 p-4 rounded-xl bg-surface-variant/20 border border-outline/10">
-                <div className="h-12 w-12 rounded-full bg-primary/20 flex items-center justify-center text-lg text-primary font-bold flex-shrink-0">
-                  {(user?.email?.charAt(0) || 'U').toUpperCase()}
+                <div className="h-12 w-12 rounded-full bg-primary/20 flex items-center justify-center text-primary flex-shrink-0 text-lg font-bold">
+                  {(userName?.charAt(0) || '?').toUpperCase()}
                 </div>
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-on-surface truncate">{user?.email || 'User'}</p>
-                  <p className="text-xs text-on-surface-variant">Signed in</p>
+                <div className="min-w-0 flex-1">
+                  {editingName ? (
+                    <form
+                      className="flex items-center gap-2"
+                      onSubmit={(e) => { e.preventDefault(); handleSaveName() }}
+                    >
+                      <input
+                        autoFocus
+                        type="text"
+                        value={nameDraft}
+                        maxLength={50}
+                        onChange={(e) => setNameDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') { setEditingName(false); setNameDraft('') }
+                        }}
+                        className="flex-1 min-w-0 px-3 py-1.5 rounded-lg bg-on-surface/5 border border-primary/50 text-on-surface text-sm focus:outline-none"
+                        placeholder="Your name"
+                      />
+                      <button
+                        type="submit"
+                        className="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-medium hover:bg-primary/90 transition-colors"
+                      >
+                        Save
+                      </button>
+                    </form>
+                  ) : (
+                    <>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <p className="text-sm font-medium text-on-surface truncate">
+                          {userName || 'No name set'}
+                        </p>
+                        <button
+                          onClick={() => { setNameDraft(userName); setEditingName(true) }}
+                          className="p-1 rounded-md hover:bg-on-surface/10 text-on-surface-variant/60 hover:text-on-surface-variant transition-colors flex-shrink-0"
+                          title="Edit name"
+                        >
+                          <span className="material-symbols-outlined text-[14px]">edit</span>
+                        </button>
+                      </div>
+                      <p className="text-xs text-on-surface-variant">Local profile · no account needed</p>
+                      <p className="text-[11px] text-on-surface-variant/60 truncate" title={dataRoot}>
+                        {dataRoot || 'Loading folder…'}
+                      </p>
+                    </>
+                  )}
                 </div>
               </div>
 
-              {/* Sign out */}
+              {/* Open the data folder */}
               <button
-                onClick={handleSignOut}
-                className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-error/30 text-error hover:bg-error/10 transition-colors text-sm font-medium"
+                onClick={handleOpenDataFolder}
+                className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-outline/10 text-on-surface hover:bg-on-surface/5 transition-colors text-sm font-medium"
               >
-                <span className="material-symbols-outlined text-[18px]">logout</span>
-                Sign Out
+                <span className="material-symbols-outlined text-[18px]">folder_open</span>
+                Open data folder
               </button>
+
+              {/* Import a Notie folder from another device */}
+              <div className="rounded-xl border border-outline/10 bg-surface-variant/20 p-4">
+                <p className="text-xs font-medium text-on-surface-variant uppercase tracking-wider mb-2">
+                  Switching devices?
+                </p>
+                <p className="text-xs text-on-surface-variant/70 mb-3 leading-relaxed">
+                  Copy your <span className="bg-on-surface/10 px-1 rounded font-mono">notie</span> folder from
+                  the old device to this one, then import it here — all notes, images and files come back
+                  automatically.
+                </p>
+                <button
+                  onClick={handleImportFolder}
+                  disabled={importing}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-on-primary text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50"
+                >
+                  <span className="material-symbols-outlined text-[18px]">
+                    {importing ? 'hourglass_empty' : 'download'}
+                  </span>
+                  {importing ? 'Importing…' : 'Import Notie folder…'}
+                </button>
+              </div>
             </div>
           )}
 

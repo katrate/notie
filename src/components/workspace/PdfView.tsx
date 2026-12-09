@@ -172,16 +172,21 @@ export function PdfView() {
       setIsConverting(true)
       setConvertStatus(`Opening ${origName}...`)
 
+      const attachContext = {
+        pageId: activePageId,
+        projectId: useProjectStore.getState().activeProjectId,
+      }
+
       let pdfResult: { name: string; size?: number; originalName?: string; error?: string; ocrWords?: OcrWord[]; sourceFormat?: string }
 
       if (ext === 'pdf') {
         // Direct PDF — just attach
-        pdfResult = await api.attachFile(srcPath)
+        pdfResult = await api.attachFile(srcPath, attachContext)
         pdfResult.originalName = origName
       } else {
         // Convert to PDF first
         setConvertStatus(`Converting ${origName} to PDF...`)
-        pdfResult = await api.convertToPdf(srcPath)
+        pdfResult = await api.convertToPdf(srcPath, attachContext)
 
         if (pdfResult.error) {
           setIsConverting(false)

@@ -53,20 +53,24 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.invoke('data:fetchGraphData', projectId),
   addGraphNode: (node: Record<string, any>) =>
     ipcRenderer.invoke('data:addGraphNode', node),
+  getDataRoot: () =>
+    ipcRenderer.invoke('data:getDataRoot'),
+  importFolder: () =>
+    ipcRenderer.invoke('data:importFolder'),
 
   // File operations
   openFileDialog: (options: { multiple?: boolean; title?: string; filters?: { name: string; extensions: string[] }[] }) =>
     ipcRenderer.invoke('dialog:openFile', options),
-  attachFile: (sourcePath: string) =>
-    ipcRenderer.invoke('file:attach', sourcePath),
+  attachFile: (sourcePath: string, context?: { pageId?: string | null; projectId?: string | null }) =>
+    ipcRenderer.invoke('file:attach', sourcePath, context),
   fileExists: (filePath: string) =>
     ipcRenderer.invoke('file:exists', filePath),
   openPath: (filePath: string) =>
     ipcRenderer.invoke('file:openPath', filePath),
   resolveAttachmentPath: (storedName: string) =>
     ipcRenderer.invoke('file:resolveAttachmentPath', storedName),
-  convertToPdf: (sourcePath: string) =>
-    ipcRenderer.invoke('file:convertToPdf', sourcePath),
+  convertToPdf: (sourcePath: string, context?: { pageId?: string | null; projectId?: string | null }) =>
+    ipcRenderer.invoke('file:convertToPdf', sourcePath, context),
   deleteAttachment: (storedName: string) =>
     ipcRenderer.invoke('file:deleteAttachment', storedName),
 

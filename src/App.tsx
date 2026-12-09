@@ -2,7 +2,6 @@ import { useEffect, useState, useCallback } from 'react'
 import { useAuthStore } from './stores/authStore'
 import { useThemeStore, applyCustomTheme } from './stores/themeStore'
 import { useProjectStore, fetchLastSession, checkNeedsOnboarding } from './stores/projectStore'
-import { AuthScreen } from './components/auth/AuthScreen'
 import { OnboardingScreen } from './components/auth/OnboardingScreen'
 import { ToastContainer } from './components/Toast'
 import { MainLayout } from './components/layout/MainLayout'
@@ -15,18 +14,29 @@ function App() {
   const { session, loading, user } = useAuthStore()
   const { customTheme } = useThemeStore()
   const [showCommandPalette, setShowCommandPalette] = useState(false)
-  const [showOnboarding, setShowOnboarding] = useState<'checking' | 'show' | 'hidden'>('checking')
+  // One-time setup (name + welcome) → then straight into the app, never again.
+  const [stage, setStage] = useState<'checking' | 'setup' | 'ready'>('checking')
 
-  // First-login detection: after session is confirmed, check if onboarding is needed
+  // First-launch detection: show the setup page only until it is completed
   useEffect(() => {
     if (loading) return;
     if (!session || !user) {
-      setShowOnboarding('hidden');
+      setStage('ready');
       return;
     }
-    checkNeedsOnboarding(user.id).then((needsIt) => {
-      setShowOnboarding(needsIt ? 'show' : 'hidden');
-    });
+    (async () => {
+      try {
+        const [settingsResult, needsIt] = await Promise.all([
+          window.electronAPI?.getProfileSettings(),
+          checkNeedsOnboarding(user.id),
+        ]);
+        const savedName = settingsResult?.data?.userName;
+        const hasName = typeof savedName === 'string' && savedName.trim().length > 0;
+        setStage(!hasName || needsIt ? 'setup' : 'ready');
+      } catch {
+        setStage('ready');
+      }
+    })();
   }, [loading, session, user]);
 
   const { themeMode } = useThemeStore()
@@ -138,7 +148,7 @@ function App() {
 
 
 
-  if (loading || showOnboarding === 'checking') {
+  if (loading || stage === 'checking') {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
@@ -146,16 +156,11 @@ function App() {
     )
   }
 
-  if (!session) {
+  // Fully offline build: no login — the one-time setup page asks your name
+  // together with the welcome screen, and never shows again afterwards.
+  if (stage === 'setup') {
     return <>
-      <AuthScreen />
-      <ToastContainer />
-    </>
-  }
-
-  if (showOnboarding === 'show') {
-    return <>
-      <OnboardingScreen onComplete={() => setShowOnboarding('hidden')} />
+      <OnboardingScreen onComplete={() => setStage('ready')} />
       <ToastContainer />
     </>
   }

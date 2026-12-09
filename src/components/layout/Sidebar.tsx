@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { useAuthStore } from '../../stores/authStore'
+import { useProfileStore } from '../../stores/profileStore'
 import { useProjectStore, saveExpandedProjects, fetchExpandedProjects } from '../../stores/projectStore'
 import { useTemplateStore, type TemplateNode } from '../../stores/templateStore'
 import { useCommandStore } from '../../stores/commandStore'
@@ -385,7 +385,9 @@ export function Sidebar() {
   }, []);
 
   const sidebarRef = useRef<HTMLElement>(null);
-  const user = useAuthStore(s => s.user);
+  const userName = useProfileStore(s => s.userName);
+  const loadProfile = useProfileStore(s => s.load);
+  useEffect(() => { void loadProfile() }, [loadProfile]);
   const { projects, activeProjectId, activePageId, fetchPages, createProject, setActiveProject, deleteProject, deletePage, navigateToPage, fetchStandalonePages, movePageToProject, setActivePage } = useProjectStore();
 
   // ── Multi-select state ──
@@ -1276,7 +1278,7 @@ export function Sidebar() {
         <div className="p-3 flex items-center gap-2 border-b border-outline/10">
           <div className="flex items-center gap-1.5 flex-shrink-0">
             <div className="w-6 h-6 rounded overflow-hidden flex items-center justify-center">
-              <img src="/logo.jpg" alt="Notie Logo" className="w-full h-full object-cover" />
+              <img src="logo.jpg" alt="Notie Logo" className="w-full h-full object-cover" />
             </div>
               <span className="text-[11px] font-bold text-primary/80 tracking-tight">Notie</span>
           </div>
@@ -1597,10 +1599,10 @@ export function Sidebar() {
           onClick={() => setShowSettings(true)}
           className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center text-xs text-primary font-bold hover:bg-primary/30 transition-colors cursor-pointer flex-shrink-0"
         >
-          {(user?.email?.charAt(0) || 'U').toUpperCase()}
+          {(userName?.charAt(0) || 'N').toUpperCase()}
         </button>
         <div className="flex-1 min-w-0">
-          <p className="text-[11px] font-medium text-on-surface truncate">{user?.email || 'User'}</p>
+          <p className="text-[11px] font-medium text-on-surface truncate">{userName || 'Notie User'}</p>
           <p className="text-[9px] text-on-surface-variant/50">Account settings</p>
         </div>
         <Tooltip label="Settings">
