@@ -1,9 +1,9 @@
-# Notie — Offline Edition
+# Notie
 
-Notie is a **local-first, offline notes app** built with Electron + React.
+Notie is a **local-first notes app** built with Electron + React.
 There is **no login, no account** — every note, project, image and file lives on
-your device inside a single folder named **`notie`**. (The only thing that still
-goes online is checking for app updates, exactly like the original.)
+your device inside a single folder named **`notie`**. It works fully offline;
+the only thing that goes online is checking for app updates.
 
 ## Features
 
@@ -18,9 +18,9 @@ goes online is checking for app updates, exactly like the original.)
 - 📥 **Import folder (device migration)** — copy your `notie` folder to a new device,
   open Notie, then *Settings → Account → Import Notie folder…* and everything
   (notes + images + files) comes back automatically.
-- 🔄 **Auto-updates** — update checks, downloads and installs from GitHub releases
-  work exactly as in the original app.
-- 🔌 **Works with zero configuration** — no `.env`, no API keys, no Supabase.
+- 🔄 **Auto-updates** — new versions are fetched from GitHub releases and installed
+  from the update banner or Settings → Updates.
+- 🔌 **Works with zero configuration** — no setup, no API keys, no accounts.
 
 ## Running
 
@@ -98,9 +98,7 @@ Notes:
 |---|---|---|
 | `notie-config.json` | Electron userData dir | `{ "dataRoot": "D:\\my-notie" }` overrides the default `~/notie` location |
 
-## Project status
+## Design notes
 
-This is an offline conversion of [katrate/notie](https://github.com/katrate/notie):
-Supabase auth/cloud storage, WebSocket sync and the auto-updater were removed and
-replaced by the local storage engine in `electron/localStore.ts`
-(see `docs/offline-local-storage.plan.md` for the design).
+The storage engine lives in `electron/localStore.ts`; the full design is
+documented in `docs/offline-local-storage.plan.md`.
