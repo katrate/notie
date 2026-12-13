@@ -206,3 +206,6 @@ Notes:
 
 The storage engine lives in `electron/localStore.ts`; the full design is
 documented in `docs/offline-local-storage.plan.md`.
+
+#Note for Devs
+-if you liked this project and wants some improvements or new new features consider contributing
