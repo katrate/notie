@@ -192,8 +192,10 @@ function applySiteTheme(mode, themeName) {
   localStorage.setItem('notie-site-palette', activeTheme);
 }
 
-const savedSiteTheme = localStorage.getItem('notie-site-theme') || 'light';
-const savedPalette = localStorage.getItem('notie-site-palette') || 'Default';
+const savedSiteTheme = 'light';
+const savedPalette = 'Default';
+localStorage.removeItem('notie-site-theme');
+localStorage.removeItem('notie-site-palette');
 applySiteTheme(savedSiteTheme, savedPalette);
 window.addEventListener('load', () => ghostPreloadThemeScreenshots(savedPalette, savedSiteTheme));
 
