@@ -205,6 +205,14 @@ themeToggleBtn?.addEventListener('click', () => {
 navbarThemeSelect?.addEventListener('change', (e) => {
   const current = document.documentElement.getAttribute('data-theme') || 'light';
   applySiteTheme(current, e.target.value);
+  navbarThemeSelect.blur();
+});
+
+navbarThemeSelect?.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    e.preventDefault();
+    navbarThemeSelect.blur();
+  }
 });
 
 // ── Scroll Progress & Surfing Parallax ────────────────────────────────────
@@ -751,20 +759,49 @@ async function hydrateLatestRelease() {
 
 hydrateLatestRelease();
 
-// ── Staggered Scroll Reveal ───────────────────────────────────────────────
+// ── Apple-style Splash Dismiss ────────────────────────────────────────────
+if ('scrollRestoration' in history && !window.location.hash) {
+  history.scrollRestoration = 'manual';
+  window.scrollTo(0, 0);
+}
+const appleSplash = document.getElementById('appleSplash');
+function dismissSplash() {
+  if (!appleSplash || appleSplash.classList.contains('done')) return;
+  appleSplash.classList.add('done');
+}
+window.addEventListener('load', () => setTimeout(dismissSplash, 950));
+setTimeout(dismissSplash, 1600);
+
+// ── Staggered Scroll Reveal (with reliable scroll fallback) ───────────────
+const revealTargets = Array.from(document.querySelectorAll('[data-reveal]'));
+
+function revealInView() {
+  const cutoff = window.innerHeight + 160;
+  revealTargets.forEach((el) => {
+    if (el.classList.contains('revealed')) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.top <= cutoff) {
+      el.classList.add('revealed');
+    }
+  });
+}
+
 const revealObs = new IntersectionObserver(
   (entries) => {
-    entries.forEach((entry, i) => {
+    entries.forEach((entry) => {
       if (entry.isIntersecting) {
-        setTimeout(() => entry.target.classList.add('revealed'), i * 70);
+        entry.target.classList.add('revealed');
         revealObs.unobserve(entry.target);
       }
     });
   },
-  { threshold: 0.1 }
+  { threshold: 0.01, rootMargin: '0px 0px 160px 0px' }
 );
 
-document.querySelectorAll('[data-reveal]').forEach((el) => revealObs.observe(el));
+revealTargets.forEach((el) => revealObs.observe(el));
+window.addEventListener('scroll', () => requestAnimationFrame(revealInView), { passive: true });
+window.addEventListener('resize', () => requestAnimationFrame(revealInView), { passive: true });
+revealInView();
 
 // ── Scroll-Spy Active Nav Pill ────────────────────────────────────────────
 const spyLinks = Array.from(document.querySelectorAll('.nav-links a[href^="#"]'));

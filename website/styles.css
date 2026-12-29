@@ -78,6 +78,50 @@ code {
   margin-inline: auto;
 }
 
+/* ── Apple-style "Notie" Loading Screen ──────────────────────────────────── */
+.apple-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: var(--paper);
+  display: grid;
+  place-items: center;
+  transition: opacity 0.55s var(--curve), visibility 0.55s;
+}
+
+.apple-splash.done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.apple-word {
+  width: min(320px, 72vw);
+  height: auto;
+  overflow: visible;
+}
+
+.apple-stroke {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 82px;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  fill: transparent;
+  stroke: var(--ink);
+  stroke-width: 2.2;
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  animation: appleDraw 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards, appleFill 0.45s ease 0.65s forwards;
+}
+
+@keyframes appleDraw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes appleFill {
+  to { fill: var(--ink); }
+}
+
 /* ── Top Scroll Progress Bar ─────────────────────────────────────────────── */
 .scroll-progress {
   position: fixed;
@@ -1300,15 +1344,13 @@ code {
 /* ── Revealing Animations ────────────────────────────────────────────────── */
 [data-reveal] {
   opacity: 0;
-  transform: translateY(28px);
-  clip-path: inset(0 0 12% 0);
-  transition: opacity 0.65s var(--curve), transform 0.65s var(--curve), clip-path 0.65s var(--curve);
+  transform: translateY(22px);
+  transition: opacity 0.55s var(--curve), transform 0.55s var(--curve);
 }
 
 [data-reveal].revealed {
   opacity: 1;
   transform: translateY(0);
-  clip-path: inset(0 0 0 0);
 }
 
 /* ── Responsive ──────────────────────────────────────────────────────────── */

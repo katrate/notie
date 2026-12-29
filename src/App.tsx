@@ -16,6 +16,12 @@ function App() {
   const [showCommandPalette, setShowCommandPalette] = useState(false)
   // One-time setup (name + welcome) → then straight into the app, never again.
   const [stage, setStage] = useState<'checking' | 'setup' | 'ready'>('checking')
+  const [showSplash, setShowSplash] = useState(true)
+
+  useEffect(() => {
+    const t = setTimeout(() => setShowSplash(false), 1150)
+    return () => clearTimeout(t)
+  }, [])
 
   // First-launch detection: show the setup page only until it is completed
   useEffect(() => {
@@ -148,10 +154,19 @@ function App() {
 
 
 
-  if (loading || stage === 'checking') {
+  if (loading || stage === 'checking' || showSplash) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+      <div className="min-h-screen flex items-center justify-center bg-background select-none">
+        <svg className="w-[260px] h-auto overflow-visible" viewBox="0 0 360 120" fill="none" aria-label="Notie">
+          <text
+            x="50%"
+            y="78"
+            textAnchor="middle"
+            className="notie-apple-stroke"
+          >
+            Notie
+          </text>
+        </svg>
       </div>
     )
   }
