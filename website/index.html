@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=DM+Sans:opsz,wght@9..40,500;9..40,700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Instrument+Serif:ital@0;1&family=Inter:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;600;700&family=Tenor+Sans&family=Zen+Dots&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,600,0,0" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=103" />
+  <link rel="stylesheet" href="styles.css?v=107" />
   <script>
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     if (window.location.hash) {
@@ -150,7 +150,12 @@
 
       <div class="story-grid">
         <div class="story-visual" data-reveal>
-          <img id="storyPreviewImg" src="assets/screenshots/text-editor-page.png" alt="Notie workspace preview" />
+          <div class="story-chrome">
+            <div class="frame-dots"><i></i><i></i><i></i></div>
+            <span class="frame-title" id="storyCaption">01 / 03 · Rich Text &amp; Local Files</span>
+            <span class="sticker" style="padding:2px 8px;font-size:10px">Live Preview</span>
+          </div>
+          <img id="storyPreviewImg" src="assets/screenshots/themes/sumi-light/text-editor-page.png" alt="Notie workspace preview" />
         </div>
 
         <div class="story-steps" data-reveal>
@@ -347,6 +352,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=106"></script>
+  <script src="app.js?v=107"></script>
 </body>
 </html>

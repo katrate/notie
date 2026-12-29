@@ -382,12 +382,21 @@ if (heroStage && heroCard) {
 
 // ── Story Step Switcher ───────────────────────────────────────────────────
 const storyImg = document.getElementById('storyPreviewImg');
+const storyCaption = document.getElementById('storyCaption');
 const stepCards = document.querySelectorAll('.step-card');
+
+function syncStoryCaption(card) {
+  if (!storyCaption || !card) return;
+  const num = card.querySelector('.step-num')?.textContent?.trim() || '';
+  const title = card.querySelector('h3')?.textContent?.trim() || '';
+  storyCaption.textContent = num && title ? `${num} · ${title}` : title;
+}
 
 stepCards.forEach((card) => {
   card.addEventListener('click', () => {
     stepCards.forEach((c) => c.classList.remove('active'));
     card.classList.add('active');
+    syncStoryCaption(card);
     const shot = card.getAttribute('data-shot');
     if (storyImg && shot) {
       storyImg.style.opacity = '0.35';
@@ -413,6 +422,7 @@ document.querySelectorAll('.mode-pill').forEach((pill) => {
       stepCards.forEach((c) => c.classList.remove('active'));
       parentCard.classList.add('active');
       if (storyImg) {
+        syncStoryCaption(parentCard);
         storyImg.style.opacity = '0.35';
         storyImg.style.transform = 'scale(0.98)';
         setTimeout(() => {
