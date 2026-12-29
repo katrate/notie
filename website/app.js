@@ -767,7 +767,7 @@ if ('scrollRestoration' in history) {
 if (window.location.hash) {
   history.replaceState(null, '', window.location.pathname + window.location.search);
 }
-window.scrollTo(0, 0);
+window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
 
 // Smooth anchor navigation without leaving #hash in URL on refresh
 document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
@@ -793,7 +793,7 @@ function dismissSplash() {
   appleSplash.classList.add('done');
 }
 window.addEventListener('load', () => {
-  window.scrollTo(0, 0);
+  window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   setTimeout(dismissSplash, 950);
 });
 setTimeout(dismissSplash, 1600);
