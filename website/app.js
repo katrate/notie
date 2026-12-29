@@ -52,6 +52,75 @@ const THEME_CONFIGS = {
   },
 };
 
+const THEME_SLUGS = {
+  Default: 'sumi',
+  Sumi: 'sumi',
+  Akai: 'akai',
+  Zoku: 'zoku',
+  'Atelier Noir': 'atelier-noir',
+  Viola: 'viola',
+  'Copper Vine': 'copper-vine',
+  'Eighth Garden': 'eighth-garden',
+  Obscura: 'obscura',
+};
+
+function getThemeScreenshotUrl(themeName, mode) {
+  const slug = THEME_SLUGS[themeName] || 'sumi';
+  const m = mode === 'dark' ? 'dark' : 'light';
+  return `assets/screenshots/themes/${slug}-${m}.png`;
+}
+
+function updateThemedScreenshots(themeName, mode) {
+  const themedUrl = getThemeScreenshotUrl(themeName, mode);
+  const firstStep = document.querySelector('.story-steps .step-card:first-child');
+  if (firstStep) {
+    firstStep.setAttribute('data-shot', themedUrl);
+    const storyImgEl = document.getElementById('storyPreviewImg');
+    if (storyImgEl && firstStep.classList.contains('active')) {
+      storyImgEl.src = themedUrl;
+    }
+  }
+  if (Array.isArray(window.__NOTIE_SCREENSHOTS)) {
+    const graphSlide = window.__NOTIE_SCREENSHOTS.find((s) => s.title === 'Editor + Live Graph');
+    if (graphSlide) {
+      graphSlide.src = themedUrl;
+      const slideIdx = filteredShots.indexOf(graphSlide);
+      if (slideIdx >= 0 && galleryGrid) {
+        const imgEl = galleryGrid.querySelector(`.shot-card[data-idx="${slideIdx}"] img`);
+        if (imgEl) imgEl.src = themedUrl;
+      }
+    }
+  }
+}
+
+// Ghost-load all 16 theme screenshots in the background for instant switching
+function ghostPreloadThemeScreenshots(priorityTheme, priorityMode) {
+  const urls = [];
+  const slugs = Array.from(new Set(Object.values(THEME_SLUGS)));
+  const firstUrl = getThemeScreenshotUrl(priorityTheme, priorityMode);
+  urls.push(firstUrl);
+  for (const slug of slugs) {
+    for (const m of ['light', 'dark']) {
+      const u = `assets/screenshots/themes/${slug}-${m}.png`;
+      if (u !== firstUrl) urls.push(u);
+    }
+  }
+
+  let idx = 0;
+  const loadNext = () => {
+    if (idx >= urls.length) return;
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = urls[idx++];
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(loadNext, { timeout: 300 });
+    } else {
+      setTimeout(loadNext, 60);
+    }
+  };
+  loadNext();
+}
+
 function applySiteTheme(mode, themeName) {
   const stored = localStorage.getItem('notie-site-palette');
   const candidate = themeName || stored || 'Default';
@@ -83,6 +152,8 @@ function applySiteTheme(mode, themeName) {
     btn.classList.toggle('active', btn.getAttribute('data-theme-pick') === activeTheme);
   });
 
+  updateThemedScreenshots(activeTheme, mode);
+
   localStorage.setItem('notie-site-theme', mode);
   localStorage.setItem('notie-site-palette', activeTheme);
 }
@@ -90,6 +161,7 @@ function applySiteTheme(mode, themeName) {
 const savedSiteTheme = localStorage.getItem('notie-site-theme') || 'light';
 const savedPalette = localStorage.getItem('notie-site-palette') || 'Default';
 applySiteTheme(savedSiteTheme, savedPalette);
+window.addEventListener('load', () => ghostPreloadThemeScreenshots(savedPalette, savedSiteTheme));
 
 themeToggleBtn?.addEventListener('click', () => {
   const current = document.documentElement.getAttribute('data-theme') || 'light';
@@ -532,6 +604,11 @@ filterBtns.forEach((btn) => {
 });
 
 renderGallery('all');
+window.__NOTIE_SCREENSHOTS = SCREENSHOTS;
+updateThemedScreenshots(
+  localStorage.getItem('notie-site-palette') || 'Default',
+  localStorage.getItem('notie-site-theme') || 'light'
+);
 
 // ── Lightbox ──────────────────────────────────────────────────────────────
 const lightbox = document.getElementById('lightbox');

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://notie-app-inky.vercel.app/sitemap.xml
