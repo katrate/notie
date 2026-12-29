@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>404 · Page Not Found · Notie</title>
+  <link rel="icon" type="image/png" href="/assets/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=DM+Sans:opsz,wght@9..40,500;9..40,700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Instrument+Serif:ital@0;1&family=Inter:wght@500;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;600;700&family=Tenor+Sans&family=Zen+Dots&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,600,0,0" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .err-wrap {
+      min-height: calc(100vh - 120px);
+      display: grid;
+      place-items: center;
+      padding: 48px 0;
+    }
+    .err-card {
+      max-width: 680px;
+      width: 100%;
+      background: var(--surface);
+      border: var(--border);
+      border-radius: 24px;
+      padding: 42px 36px;
+      box-shadow: var(--shadow-lg);
+      text-align: center;
+      position: relative;
+    }
+    .err-code {
+      margin: 14px 0 8px;
+      font-size: clamp(78px, 16vw, 136px);
+      font-weight: 700;
+      line-height: 0.9;
+      letter-spacing: -0.06em;
+      color: var(--cobalt);
+      text-shadow: 5px 5px 0 var(--ink);
+    }
+    .err-card h1 {
+      margin: 10px 0 12px;
+      font-size: clamp(26px, 4vw, 38px);
+      letter-spacing: -0.04em;
+    }
+    .err-card p {
+      margin: 0 auto 28px;
+      color: var(--muted);
+      max-width: 44ch;
+      font-size: 16.5px;
+    }
+    .err-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header class="mast">
+    <a href="/" class="brand">
+      <img src="/assets/logo.png" alt="Notie logo" />
+      <span>Notie</span>
+      <span class="sticker">404</span>
+    </a>
+    <a class="btn primary compact" href="/">
+      <span class="material-symbols-rounded" style="font-size:17px">home</span>
+      Back Home
+    </a>
+  </header>
+
+  <main class="wrap err-wrap">
+    <section class="err-card">
+      <span class="sticker lavender">Lost Page</span>
+      <div class="err-code">404</div>
+      <h1>This page isn’t in your <code>~/notie</code> folder.</h1>
+      <p>The link you followed may have moved or never existed. Jump back to the workspace overview or grab the latest release.</p>
+      <div class="err-actions">
+        <a class="btn primary" href="/">
+          <span class="material-symbols-rounded" style="font-size:18px">arrow_back</span>
+          Return to Notie
+        </a>
+        <a class="btn secondary" href="https://github.com/katrate/notie/releases/latest" target="_blank" rel="noreferrer">
+          <span class="material-symbols-rounded" style="font-size:18px">download</span>
+          Latest Release
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const THEMES = {
+        Default: {
+          font: "'Space Grotesk', sans-serif",
+          light: { paper: '#fafaf7', surface: '#ffffff', alt: '#f3f4ef', ink: '#0b0d12', muted: '#4b5565', cobalt: '#1464ff', onCobalt: '#ffffff', lime: '#d8ff3e', sky: '#93e4ff', coral: '#ff5a36', lavender: '#d6c8ff' },
+          dark: { paper: '#090b12', surface: '#131724', alt: '#1c2236', ink: '#f8faff', muted: '#a6b1cc', cobalt: '#2563eb', onCobalt: '#ffffff', lime: '#65a30d', sky: '#0284c7', coral: '#ea580c', lavender: '#7c3aed' },
+        },
+        Sumi: {
+          font: "'Tenor Sans', sans-serif",
+          light: { paper: '#f7f5f0', surface: '#fcfaf4', alt: '#f0eee8', ink: '#1a1a1a', muted: '#6a6a6a', cobalt: '#1a1a1a', onCobalt: '#ffffff', lime: '#e4e2dc', sky: '#ece8e2', coral: '#1a1a1a', lavender: '#dcdad4' },
+          dark: { paper: '#000000', surface: '#0a0a0a', alt: '#161616', ink: '#ffffff', muted: '#a0a0a0', cobalt: '#ffffff', onCobalt: '#000000', lime: '#1e1e1e', sky: '#161616', coral: '#ffffff', lavender: '#1a1a1a' },
+        },
+      };
+      const mode = localStorage.getItem('notie-site-theme') || 'light';
+      const name = localStorage.getItem('notie-site-palette') || 'Default';
+      const entry = THEMES[name] || THEMES.Default;
+      const pal = mode === 'dark' ? entry.dark : entry.light;
+      document.documentElement.setAttribute('data-theme', mode);
+      const r = document.documentElement.style;
+      r.setProperty('--site-font', entry.font);
+      r.setProperty('--paper', pal.paper);
+      r.setProperty('--surface', pal.surface);
+      r.setProperty('--surface-alt', pal.alt);
+      r.setProperty('--ink', pal.ink);
+      r.setProperty('--muted', pal.muted);
+      r.setProperty('--cobalt', pal.cobalt);
+      r.setProperty('--on-cobalt', pal.onCobalt);
+      r.setProperty('--lime', pal.lime);
+      r.setProperty('--sky', pal.sky);
+      r.setProperty('--coral', pal.coral);
+      r.setProperty('--lavender', pal.lavender);
+    })();
+  </script>
+</body>
+</html>
