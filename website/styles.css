@@ -174,13 +174,14 @@ code {
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  padding: 4px 10px;
+  letter-spacing: 0.06em;
+  padding: 5px 12px;
   border: 1.5px solid var(--ink);
   border-radius: 999px;
   background: var(--lime);
   color: var(--ink);
   box-shadow: 2px 2px 0 var(--ink);
+  transition: transform 0.2s var(--curve), box-shadow 0.2s var(--curve);
 }
 
 .sticker.sky { background: var(--sky); }
@@ -419,16 +420,16 @@ code {
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 9px 14px;
-  border-radius: 14px;
+  gap: 8px;
+  padding: 9px 15px;
+  border-radius: 999px;
   border: var(--border);
   background: var(--surface);
   color: var(--ink);
   font-family: inherit;
   font-size: 13px;
   font-weight: 700;
-  box-shadow: 4px 4px 0 var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
   cursor: pointer;
   transform:
     translate3d(calc(-50% + var(--tx, 0px) + var(--px, 0px)), calc(-50% + var(--ty, 0px) + var(--py, 0px)), var(--tz, 20px))
@@ -653,10 +654,10 @@ code {
 .step-card {
   background: var(--surface);
   border: var(--border);
-  border-radius: 18px;
-  padding: 20px 22px;
+  border-radius: 20px;
+  padding: 22px 24px;
   cursor: pointer;
-  box-shadow: var(--shadow-sm);
+  box-shadow: 5px 5px 0 var(--ink);
   transition: transform 0.25s var(--curve), box-shadow 0.25s var(--curve), background 0.25s;
 }
 
@@ -664,18 +665,19 @@ code {
 .step-card.active {
   background: var(--lime);
   transform: translate(-3px, -3px);
-  box-shadow: var(--shadow-md);
+  box-shadow: 8px 8px 0 var(--ink);
 }
 
 .step-num {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
-  padding: 3px 8px;
+  padding: 4px 10px;
   border: 1.5px solid var(--ink);
-  border-radius: 6px;
+  border-radius: 999px;
   background: var(--surface);
   display: inline-block;
+  box-shadow: 2px 2px 0 var(--ink);
 }
 
 .step-card h3 {
@@ -693,12 +695,13 @@ code {
 
 .mode-pills {
   display: inline-flex;
-  gap: 6px;
+  gap: 5px;
   margin-top: 14px;
-  padding: 4px;
-  border-radius: 10px;
+  padding: 5px;
+  border-radius: 999px;
   border: 1.5px solid var(--ink);
   background: var(--surface);
+  box-shadow: 2px 2px 0 var(--ink);
 }
 
 .mode-pill {
@@ -708,8 +711,8 @@ code {
   font-family: 'JetBrains Mono', monospace;
   font-size: 12px;
   font-weight: 700;
-  padding: 5px 12px;
-  border-radius: 7px;
+  padding: 5px 14px;
+  border-radius: 999px;
   cursor: pointer;
   transition: all 0.18s var(--curve);
 }
@@ -745,11 +748,11 @@ code {
 .filter-bar {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   padding: 6px;
   background: var(--surface);
   border: var(--border);
-  border-radius: 14px;
+  border-radius: 999px;
   box-shadow: var(--shadow-sm);
 }
 
@@ -767,7 +770,7 @@ code {
   font-size: 13.5px;
   font-weight: 700;
   padding: 8px 16px;
-  border-radius: 10px;
+  border-radius: 999px;
   cursor: pointer;
   transition: all 0.2s var(--curve);
 }
@@ -807,10 +810,10 @@ code {
   width: min(680px, 86vw);
   background: var(--surface);
   border: var(--border);
-  border-radius: 20px;
+  border-radius: 22px;
   padding: 14px;
   cursor: pointer;
-  box-shadow: var(--shadow-md);
+  box-shadow: 6px 6px 0 var(--ink);
   transform-origin: center center;
   transition:
     transform 0.55s var(--curve),
@@ -941,15 +944,15 @@ code {
 .bento-card {
   background: var(--surface);
   border: var(--border);
-  border-radius: 20px;
-  padding: 26px;
-  box-shadow: var(--shadow-md);
+  border-radius: 22px;
+  padding: 28px;
+  box-shadow: 6px 6px 0 var(--ink);
   transition: transform 0.25s var(--curve), box-shadow 0.25s var(--curve);
 }
 
 .bento-card:hover {
   transform: translate(-3px, -3px);
-  box-shadow: var(--shadow-lg);
+  box-shadow: 9px 9px 0 var(--ink);
 }
 
 .bento-6 { grid-column: span 6; }
@@ -993,13 +996,14 @@ code {
 .swatch {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 6px 12px;
+  gap: 8px;
+  padding: 6px 13px;
   border-radius: 999px;
   background: var(--surface);
   border: 1.5px solid var(--ink);
   font-size: 12.5px;
   font-weight: 700;
+  box-shadow: 2px 2px 0 var(--ink);
 }
 
 .swatch i {
@@ -1073,11 +1077,11 @@ code {
 
 .footer-box {
   border: var(--border);
-  border-radius: 18px;
-  padding: 24px;
+  border-radius: 22px;
+  padding: 26px;
   background: var(--surface);
   color: var(--ink);
-  box-shadow: var(--shadow-sm);
+  box-shadow: 5px 5px 0 var(--ink);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -1088,7 +1092,7 @@ code {
   background: var(--cobalt);
   color: var(--on-cobalt);
   border: var(--border);
-  box-shadow: var(--shadow-md);
+  box-shadow: 7px 7px 0 var(--ink);
 }
 
 .footer-box h2 {
