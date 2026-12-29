@@ -48,7 +48,7 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: calc(var(--header-h) + 28px);
+  scroll-padding-top: calc(var(--header-h) + 48px);
 }
 
 body {
@@ -616,23 +616,23 @@ code {
 
 /* ── Story Section (Scroll + Sticky Frame) ───────────────────────────────── */
 .story {
-  padding: 20px 0 100px;
+  padding: 56px 0 110px;
 }
 
 .story-grid {
   display: grid;
-  grid-template-columns: 1.08fr 0.92fr;
-  gap: 36px;
+  grid-template-columns: 1.14fr 0.86fr;
+  gap: 32px;
   align-items: start;
 }
 
 .story-visual {
   position: sticky;
-  top: calc(var(--header-h) + 34px);
+  top: calc(var(--header-h) + 42px);
   background: var(--surface);
   border: var(--border);
   border-radius: 20px;
-  padding: 12px;
+  padding: 10px;
   box-shadow: var(--shadow-lg);
 }
 
@@ -647,14 +647,14 @@ code {
 .story-steps {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .step-card {
   background: var(--surface);
   border: var(--border);
   border-radius: 18px;
-  padding: 24px 26px;
+  padding: 20px 22px;
   cursor: pointer;
   box-shadow: var(--shadow-sm);
   transition: transform 0.25s var(--curve), box-shadow 0.25s var(--curve), background 0.25s;
@@ -726,7 +726,11 @@ code {
 
 /* ── 14-Page Explorer (Surfing Hover Cards + Filter) ─────────────────────── */
 .pages-section {
-  padding: 20px 0 100px;
+  padding: 48px 0 110px;
+}
+
+.bento-section {
+  padding: 48px 0 110px;
 }
 
 .pages-controls-row {
@@ -782,7 +786,7 @@ code {
 /* ── 3D Cascade Carousel ─────────────────────────────────────────────────── */
 .cascade-stage {
   position: relative;
-  height: 520px;
+  height: 550px;
   perspective: 1600px;
   overflow: visible;
   user-select: none;
