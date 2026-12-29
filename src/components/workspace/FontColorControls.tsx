@@ -124,11 +124,13 @@ export function FontColorControls({ editor }: FontColorControlsProps) {
         <>
           {/* Backdrop to capture outside clicks */}
           <div
+            data-toolbar-portal="true"
             className="fixed inset-0 z-[99998]"
             onClick={closePicker}
           />
           {/* Picker positioned below the button */}
           <div
+            data-toolbar-portal="true"
             className="fixed z-[99999]"
             style={{ top: pickerOrigin.top, left: pickerOrigin.left }}
             onMouseDown={e => e.stopPropagation()}

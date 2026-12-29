@@ -15,11 +15,18 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
    the in-app "Import Notie folder" feature.
    ──────────────────────────────────────────────────────────────── */
 
+if (process.env.NOTIE_USER_DATA) {
+  app.setPath('userData', process.env.NOTIE_USER_DATA)
+}
+
 function dataRootConfigPath() {
   return join(app.getPath('userData'), 'notie-config.json')
 }
 
 function resolveDataRoot(): string {
+  if (process.env.NOTIE_DATA_ROOT) {
+    return process.env.NOTIE_DATA_ROOT
+  }
   try {
     const cfg = JSON.parse(readFileSync(dataRootConfigPath(), 'utf-8')) as { dataRoot?: string }
     if (cfg && typeof cfg.dataRoot === 'string' && cfg.dataRoot.trim()) return cfg.dataRoot.trim()

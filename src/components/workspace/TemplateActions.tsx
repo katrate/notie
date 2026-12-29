@@ -78,7 +78,7 @@ export function TemplateActions({ pageId, editor }: TemplateActionsProps) {
         <button
           ref={toggleRef}
           onClick={() => setIncludeContent(!includeContent)}
-          className={`w-7 h-7 rounded-full flex items-center justify-center text-[13px] transition-all border ${
+          className={`w-8 h-8 rounded-full flex items-center justify-center text-[13px] transition-all border ${
             includeContent
               ? 'bg-primary/20 border-primary/40 text-primary'
               : 'bg-transparent border-outline/20 text-on-surface-variant/50 hover:text-on-surface-variant hover:border-outline/40'
@@ -90,7 +90,7 @@ export function TemplateActions({ pageId, editor }: TemplateActionsProps) {
       <Tooltip label="Save as template" position="bottom">
         <button
           onClick={() => setShowPopover(!showPopover)}
-          className="p-2 rounded-lg hover:bg-surface/50 text-on-surface-variant hover:text-primary transition-all"
+          className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-surface/50 text-on-surface-variant hover:text-primary transition-all"
         >
           <span className="material-symbols-outlined text-[18px]">bookmark</span>
         </button>

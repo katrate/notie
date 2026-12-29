@@ -313,6 +313,7 @@ export function Sidebar() {
   const [newProjectName, setNewProjectName] = useState("");
   const [deleteModal, setDeleteModal] = useState<{ title: string; description: string; onConfirm: () => void } | null>(null);
   const [expandedProjects, setExpandedProjects] = useState<Record<string, boolean>>({});
+  const fetchedProjectIdsRef = useRef<Set<string>>(new Set());
   const [showSettings, setShowSettings] = useState(false);
 
   // Load expanded projects from session on mount
@@ -389,6 +390,19 @@ export function Sidebar() {
   const loadProfile = useProfileStore(s => s.load);
   useEffect(() => { void loadProfile() }, [loadProfile]);
   const { projects, activeProjectId, activePageId, fetchPages, createProject, setActiveProject, deleteProject, deletePage, navigateToPage, fetchStandalonePages, movePageToProject, setActivePage } = useProjectStore();
+
+  // Ensure pages are loaded for all projects expanded by default
+  useEffect(() => {
+    for (const p of projects) {
+      const isExpanded = expandedProjects[p.id] ?? true;
+      if (isExpanded && !fetchedProjectIdsRef.current.has(p.id)) {
+        fetchedProjectIdsRef.current.add(p.id);
+        if (!pages.some(page => page.project_id === p.id)) {
+          void fetchPages(p.id);
+        }
+      }
+    }
+  }, [projects, expandedProjects, pages, fetchPages]);
 
   // ── Multi-select state ──
   const [selectedPageIds, setSelectedPageIds] = useState<Set<string>>(new Set());
@@ -1382,7 +1396,7 @@ export function Sidebar() {
             </div>
           ) : (
             projects.map(p => {
-              const isExpanded = expandedProjects[p.id] ?? (activeProjectId === p.id);
+              const isExpanded = expandedProjects[p.id] ?? true;
               
               return (
               <div key={p.id} data-project-id={p.id} className="w-full mb-1 relative group/project">

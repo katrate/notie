@@ -21,12 +21,12 @@ function ViewModeToggle() {
   ]
 
   return (
-    <div className="absolute top-2 left-1/2 -translate-x-1/2 z-50 flex items-center bg-surface/80 border border-outline/15 rounded-full p-0.5 gap-0.5 shadow-lg backdrop-blur-xl">
+    <div className="absolute top-2 left-1/2 -translate-x-1/2 z-50 flex items-center bg-surface/80 border border-outline/15 rounded-full px-1.5 py-1 gap-1 shadow-lg backdrop-blur-xl">
       {/* Sidebar toggle */}
       <Tooltip label={sidebarVisible ? 'Hide sidebar' : 'Show sidebar'} shortcut={platformShortcut('Ctrl+\\')} position="bottom">
         <button
           onClick={() => setSidebarVisible(!sidebarVisible)}
-          className={`flex items-center justify-center w-6 h-6 rounded-full text-[13px] transition-all duration-200 ${
+          className={`flex items-center justify-center w-7 h-7 rounded-full text-[13px] transition-all duration-200 ${
             sidebarVisible
               ? 'text-on-surface-variant/50 hover:text-on-surface-variant hover:bg-surface-variant/30'
               : 'bg-primary/20 text-primary'
@@ -68,7 +68,7 @@ function ViewModeToggle() {
       <Tooltip label={themeMode === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'} position="bottom">
         <button
           onClick={() => setThemeMode(themeMode === 'dark' ? 'light' : 'dark')}
-          className="flex items-center justify-center w-6 h-6 rounded-full text-[13px] text-on-surface-variant/50 hover:text-on-surface-variant hover:bg-surface-variant/30 transition-all duration-200"
+          className="flex items-center justify-center w-7 h-7 rounded-full text-[13px] text-on-surface-variant/50 hover:text-on-surface-variant hover:bg-surface-variant/30 transition-all duration-200"
         >
           <span className="material-symbols-outlined text-[13px]">
             {themeMode === 'dark' ? 'light_mode' : 'dark_mode'}

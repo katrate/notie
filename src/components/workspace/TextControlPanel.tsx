@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 
 import { Editor } from '@tiptap/react';
@@ -32,7 +32,8 @@ function FixedDropdown({ open, onClose, children, className = '', triggerRef }: 
       return;
     }
     const rect = triggerRef.current.getBoundingClientRect();
-    const newLeft = rect.left;
+    const dropdownWidth = dropdownRef.current?.offsetWidth || 160;
+    const newLeft = Math.max(8, Math.min(rect.left, window.innerWidth - dropdownWidth - 8));
     const newTop = rect.bottom + 4;
     setPos(prev => {
       if (prev && prev.left === newLeft && prev.top === newTop) return prev;
@@ -61,6 +62,7 @@ function FixedDropdown({ open, onClose, children, className = '', triggerRef }: 
   return createPortal(
     <div
       ref={dropdownRef}
+      data-toolbar-portal="true"
       className={`fixed z-[9999] bg-surface border border-outline/10 shadow-xl rounded-md py-1 ${className}`}
       style={pos ? { left: pos.left + 'px', top: pos.top + 'px' } : undefined}
     >
@@ -80,16 +82,21 @@ interface ToolbarSection {
 }
 
 export function TextControlPanel({ editor }: TextControlPanelProps) {
-  if (!editor) return null;
-
   const [showHighlight, setShowHighlight] = useState(false);
   const [showBulletTypes, setShowBulletTypes] = useState(false);
   const [showCalloutTypes, setShowCalloutTypes] = useState(false);
   const [showInsertBlocks, setShowInsertBlocks] = useState(false);
+  const [showMore, setShowMore] = useState(false);
   const calloutBtnRef = useRef<HTMLButtonElement>(null);
   const bulletBtnRef = useRef<HTMLButtonElement>(null);
   const insertBtnRef = useRef<HTMLButtonElement>(null);
   const highlightBtnRef = useRef<HTMLButtonElement>(null);
+  const moreBtnRef = useRef<HTMLButtonElement>(null);
+  const morePopoverRef = useRef<HTMLDivElement>(null);
+  const outerRef = useRef<HTMLDivElement>(null);
+  const sectionRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const widthCacheRef = useRef<Record<string, number>>({});
+  const [morePos, setMorePos] = useState<{ left: number; top: number } | null>(null);
 
   const highlightColors = [
     { name: 'Yellow', color: '#ffff00', textColor: '#000000' },
@@ -354,14 +361,124 @@ export function TextControlPanel({ editor }: TextControlPanelProps) {
     [sections]
   );
 
+  const [visibleCount, setVisibleCount] = useState<number>(sortedSections.length);
+
+  const recalculate = useCallback(() => {
+    const container = outerRef.current;
+    if (!container) return;
+
+    const dividerExtra = 9; // w-px (1px) + mr-1 (4px) + gap-1 (4px)
+    sortedSections.forEach((sec, idx) => {
+      const el = sectionRefs.current[sec.id];
+      if (el && el.offsetWidth > 0) {
+        const baseWidth = idx > 0 ? Math.max(0, el.offsetWidth - dividerExtra) : el.offsetWidth;
+        widthCacheRef.current[sec.id] = baseWidth;
+      }
+    });
+
+    const available = container.clientWidth;
+    if (available <= 0) return;
+
+    const paddingAndBorder = 18; // p-2 (16px) + border (2px)
+    const gap = 8; // gap-2
+    const moreBtnWidth = 32; // 3-dot button width
+
+    let totalAll = paddingAndBorder;
+    let allMeasured = true;
+    for (let i = 0; i < sortedSections.length; i++) {
+      const w = widthCacheRef.current[sortedSections[i].id];
+      if (w === undefined) {
+        allMeasured = false;
+        break;
+      }
+      totalAll += w + (i > 0 ? gap + dividerExtra : 0);
+    }
+
+    if (!allMeasured) return;
+
+    if (totalAll <= available) {
+      setVisibleCount(prev => (prev === sortedSections.length ? prev : sortedSections.length));
+      return;
+    }
+
+    let count = 0;
+    let used = paddingAndBorder;
+    for (let i = 0; i < sortedSections.length; i++) {
+      const w = widthCacheRef.current[sortedSections[i].id] ?? 0;
+      const itemCost = w + (i > 0 ? gap + dividerExtra : 0);
+      const overflowCost = (i > 0 ? gap + dividerExtra : 0) + moreBtnWidth;
+      if (used + itemCost + overflowCost <= available) {
+        used += itemCost;
+        count = i + 1;
+      } else {
+        break;
+      }
+    }
+
+    setVisibleCount(prev => (prev === count ? prev : count));
+  }, [sortedSections]);
+
+  useLayoutEffect(() => {
+    recalculate();
+  }, [recalculate, editor]);
+
+  useEffect(() => {
+    const container = outerRef.current;
+    if (!container) return;
+    const observer = new ResizeObserver(() => {
+      recalculate();
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [recalculate]);
+
+  const hasOverflow = visibleCount < sortedSections.length;
+
+  useEffect(() => {
+    if (!hasOverflow && showMore) {
+      setShowMore(false);
+    }
+  }, [hasOverflow, showMore]);
+
+  useLayoutEffect(() => {
+    if (!showMore || !moreBtnRef.current) {
+      setMorePos(null);
+      return;
+    }
+    const rect = moreBtnRef.current.getBoundingClientRect();
+    const popoverWidth = morePopoverRef.current?.offsetWidth || 280;
+    const left = Math.max(8, Math.min(rect.right - popoverWidth, window.innerWidth - popoverWidth - 8));
+    const top = rect.bottom + 4;
+    setMorePos(prev => (prev && prev.left === left && prev.top === top ? prev : { left, top }));
+  }, [showMore, visibleCount]);
+
+  useEffect(() => {
+    if (!showMore) return;
+    const handler = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (moreBtnRef.current && moreBtnRef.current.contains(target)) return;
+      if (morePopoverRef.current && morePopoverRef.current.contains(target)) return;
+      if (target?.closest('[data-toolbar-portal]')) return;
+      setShowMore(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [showMore]);
+
+  if (!editor) return null;
+
+  const visibleSections = sortedSections.slice(0, visibleCount);
+  const overflowSections = sortedSections.slice(visibleCount);
+
   return (
-    <div className="relative w-full max-w-full">
+    <div ref={outerRef} className="relative w-full max-w-full">
       <div
-        className="flex items-center gap-2 mb-4 bg-surface/50 backdrop-blur-md border border-outline/10 p-2 rounded-xl w-fit max-w-full overflow-x-auto"
+        className="flex items-center gap-2 mb-4 bg-surface/50 backdrop-blur-md border border-outline/10 p-2 rounded-xl w-fit max-w-full"
       >
-        {sortedSections.map((section, idx) => (
+        {visibleSections.map((section, idx) => (
           <div
             key={section.id}
+            ref={(el) => { sectionRefs.current[section.id] = el; }}
             className="flex items-center gap-1 shrink-0"
           >
             {idx > 0 && (
@@ -370,7 +487,42 @@ export function TextControlPanel({ editor }: TextControlPanelProps) {
             {section.render(editor)}
           </div>
         ))}
+
+        {hasOverflow && (
+          <div className="flex items-center gap-1 shrink-0">
+            {visibleSections.length > 0 && (
+              <div className="w-px h-5 bg-outline/10 mr-1 shrink-0" />
+            )}
+            <Tooltip label="More tools">
+              <button
+                ref={moreBtnRef}
+                onClick={() => setShowMore(prev => !prev)}
+                className={`p-1.5 rounded-md transition-colors flex items-center ${showMore ? 'bg-primary/20 text-primary' : 'text-on-surface-variant hover:bg-on-surface/10 hover:text-on-surface'}`}
+              >
+                <span className="material-symbols-outlined text-[18px]">more_horiz</span>
+              </button>
+            </Tooltip>
+          </div>
+        )}
       </div>
+
+      {showMore && hasOverflow && createPortal(
+        <div
+          ref={morePopoverRef}
+          className="fixed z-[9990] flex flex-wrap items-center gap-2 p-2 bg-surface border border-outline/15 shadow-2xl rounded-xl backdrop-blur-xl max-w-[min(360px,calc(100vw-16px))]"
+          style={morePos ? { left: morePos.left + 'px', top: morePos.top + 'px' } : undefined}
+        >
+          {overflowSections.map((section, idx) => (
+            <div key={section.id} className="flex items-center gap-1 shrink-0">
+              {idx > 0 && (
+                <div className="w-px h-5 bg-outline/10 mr-1 shrink-0" />
+              )}
+              {section.render(editor)}
+            </div>
+          ))}
+        </div>,
+        document.body
+      )}
     </div>
   );
 }

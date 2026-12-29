@@ -91,7 +91,7 @@ export function Tooltip({ label, shortcut, position = 'bottom', children }: Tool
       ref={ref}
       onMouseEnter={showTooltip}
       onMouseLeave={hideTooltip}
-      className="inline-flex"
+      className="inline-flex items-center"
     >
       {children}
 

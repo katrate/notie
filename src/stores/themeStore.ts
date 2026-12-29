@@ -1067,7 +1067,7 @@ export async function loadThemeFromProfile(): Promise<{ customTheme: string; the
     const customTheme = typeof settings.customTheme === 'string' ? settings.customTheme : null
     const themeMode = settings.themeMode === 'light' || settings.themeMode === 'dark' ? settings.themeMode : null
     if (customTheme !== null || themeMode !== null) {
-      return { customTheme: customTheme || 'none', themeMode: themeMode || 'dark' }
+      return { customTheme: customTheme || 'sougen', themeMode: themeMode || 'dark' }
     }
   } catch {}
   return null
@@ -1081,7 +1081,7 @@ async function saveThemeToProfile(customTheme: string, themeMode: string) {
 }
 
 export const useThemeStore = create<ThemeState>((set) => ({
-  customTheme: 'unseen-studio',
+  customTheme: 'sougen',
   themeMode: 'dark',
   setCustomTheme: (id) => {
     const state = useThemeStore.getState()
@@ -1099,7 +1099,7 @@ export const useThemeStore = create<ThemeState>((set) => ({
     applyCustomTheme(state.customTheme === 'none' ? null : state.customTheme, mode)
   },
   resetToDefault: () => {
-    set({ customTheme: 'unseen-studio', themeMode: 'dark' })
-    applyCustomTheme('unseen-studio', 'dark')
+    set({ customTheme: 'sougen', themeMode: 'dark' })
+    applyCustomTheme('sougen', 'dark')
   },
 }))

@@ -120,8 +120,7 @@ export function CenterWorkspace() {
               const store = useProjectStore.getState();
               store.createProject('My first project');
             }}
-            className="inline-flex items-center gap-2.5 px-6 py-3 rounded-xl text-sm font-semibold transition-all shadow-lg hover:shadow-xl active:scale-[0.98]"
-            style={{ background: 'linear-gradient(135deg, var(--color-primary), color-mix(in srgb, var(--color-primary) 80%, white))', color: '#000' }}
+            className="inline-flex items-center gap-2.5 px-6 py-3 rounded-xl text-sm font-semibold bg-primary text-on-primary hover:bg-primary/90 transition-all shadow-lg hover:shadow-xl active:scale-[0.98]"
           >
             <span className="material-symbols-outlined text-[18px]">add</span>
             Create Your First Project

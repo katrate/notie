@@ -50,7 +50,7 @@ export function LinkPageDropdown({ editor, activePageId, projectId }: LinkPageDr
       <Tooltip label="Create child page" position="top">
       <button
         onClick={() => setOpen(!open)}
-        className="p-1.5 rounded-md text-on-surface-variant hover:bg-on-surface/10 hover:text-on-surface transition-colors"
+        className="w-8 h-8 flex items-center justify-center rounded-md text-on-surface-variant hover:bg-on-surface/10 hover:text-on-surface transition-colors"
       >
         <span className="material-symbols-outlined text-[18px]">add</span>
       </button>
