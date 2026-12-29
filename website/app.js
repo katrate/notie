@@ -5,6 +5,11 @@ const themeToggleLabel = document.getElementById('themeToggleLabel');
 const navbarThemeSelect = document.getElementById('navbarThemeSelect');
 
 const THEME_CONFIGS = {
+  Default: {
+    font: "'Space Grotesk', sans-serif",
+    light: { paper: '#fafaf7', surface: '#ffffff', alt: '#f3f4ef', ink: '#0b0d12', muted: '#4b5565', cobalt: '#1464ff', onCobalt: '#ffffff', lime: '#d8ff3e', sky: '#93e4ff', coral: '#ff5a36', lavender: '#d6c8ff' },
+    dark: { paper: '#090b10', surface: '#12151f', alt: '#1b2030', ink: '#f5f7ff', muted: '#9aa4bf', cobalt: '#4d8dff', onCobalt: '#ffffff', lime: '#2b3b12', sky: '#162c46', coral: '#ff6b4a', lavender: '#2a224a' },
+  },
   Sumi: {
     font: "'Tenor Sans', sans-serif",
     light: { paper: '#f7f5f0', surface: '#fcfaf4', alt: '#f0eee8', ink: '#1a1a1a', muted: '#6a6a6a', cobalt: '#1a1a1a', onCobalt: '#ffffff', lime: '#e4e2dc', sky: '#ece8e2', coral: '#1a1a1a', lavender: '#dcdad4' },
@@ -49,8 +54,8 @@ const THEME_CONFIGS = {
 
 function applySiteTheme(mode, themeName) {
   const stored = localStorage.getItem('notie-site-palette');
-  const candidate = themeName || stored || 'Sumi';
-  const activeTheme = THEME_CONFIGS[candidate] ? candidate : 'Sumi';
+  const candidate = themeName || stored || 'Default';
+  const activeTheme = THEME_CONFIGS[candidate] ? candidate : 'Default';
   const entry = THEME_CONFIGS[activeTheme];
   const pal = mode === 'dark' ? entry.dark : entry.light;
   const isDark = mode === 'dark';
@@ -78,8 +83,8 @@ function applySiteTheme(mode, themeName) {
   localStorage.setItem('notie-site-palette', activeTheme);
 }
 
-const savedSiteTheme = localStorage.getItem('notie-site-theme') || 'dark';
-const savedPalette = localStorage.getItem('notie-site-palette') || 'Sumi';
+const savedSiteTheme = localStorage.getItem('notie-site-theme') || 'light';
+const savedPalette = localStorage.getItem('notie-site-palette') || 'Default';
 applySiteTheme(savedSiteTheme, savedPalette);
 
 themeToggleBtn?.addEventListener('click', () => {
