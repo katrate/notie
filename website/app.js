@@ -668,59 +668,12 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowRight') goToSlide(activeSlide + 1);
 });
 
-// ── Interactive Power Tools Bento Micro-Demos ─────────────────────────────
+// ── Power Tools Theme Swatches ────────────────────────────────────────────
 document.querySelectorAll('#bentoSwatches .swatch[data-theme-pick]').forEach((btn) => {
   btn.addEventListener('click', () => {
     const pick = btn.getAttribute('data-theme-pick');
     const current = document.documentElement.getAttribute('data-theme') || 'light';
     if (pick) applySiteTheme(current, pick);
-  });
-});
-
-const ocrBtn = document.getElementById('ocrRunBtn');
-let ocrDone = false;
-ocrBtn?.addEventListener('click', () => {
-  ocrDone = !ocrDone;
-  if (ocrDone) {
-    ocrBtn.textContent = '✓ invoice_scan.pdf (OCR indexed)';
-    ocrBtn.classList.add('primary');
-  } else {
-    ocrBtn.textContent = 'Run OCR → PDF';
-    ocrBtn.classList.remove('primary');
-  }
-});
-
-const tplToggleBtn = document.getElementById('tplToggleBtn');
-const tplSpawnBtn = document.getElementById('tplSpawnBtn');
-const tplCount = document.getElementById('tplCount');
-let tplWithContent = false;
-let spawnTotal = 0;
-
-tplToggleBtn?.addEventListener('click', () => {
-  tplWithContent = !tplWithContent;
-  tplToggleBtn.textContent = tplWithContent ? '[✓] With content' : '[ ] Structure only';
-});
-
-tplSpawnBtn?.addEventListener('click', () => {
-  spawnTotal += 1;
-  if (tplCount) {
-    tplCount.textContent = `${spawnTotal} spawned (${tplWithContent ? 'full' : 'struct'})`;
-  }
-});
-
-const atomicBtn = document.getElementById('atomicRunBtn');
-const atomicStatus = document.getElementById('atomicStatus');
-let atomicRunning = false;
-
-atomicBtn?.addEventListener('click', () => {
-  if (atomicRunning || !atomicStatus) return;
-  atomicRunning = true;
-  const steps = ['1. Writing page.tmp…', '2. fsync() flushed', '3. Atomic rename ✓', '4. Reconciled (0 conflicts)'];
-  steps.forEach((msg, i) => {
-    setTimeout(() => {
-      atomicStatus.textContent = msg;
-      if (i === steps.length - 1) atomicRunning = false;
-    }, i * 380);
   });
 });
 
