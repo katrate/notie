@@ -729,16 +729,30 @@ code {
   padding: 20px 0 100px;
 }
 
+.pages-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
 .filter-bar {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 28px;
   padding: 6px;
   background: var(--surface);
   border: var(--border);
   border-radius: 14px;
   box-shadow: var(--shadow-sm);
+}
+
+.cascade-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .filter-btn {
@@ -765,29 +779,48 @@ code {
   box-shadow: 2px 2px 0 var(--ink);
 }
 
-.gallery-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 22px;
+/* ── 3D Cascade Carousel ─────────────────────────────────────────────────── */
+.cascade-stage {
+  position: relative;
+  height: 520px;
+  perspective: 1600px;
+  overflow: visible;
+  user-select: none;
+  touch-action: pan-y;
+}
+
+.cascade-track {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
 }
 
 .shot-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(680px, 86vw);
   background: var(--surface);
   border: var(--border);
-  border-radius: 18px;
-  padding: 12px;
+  border-radius: 20px;
+  padding: 14px;
   cursor: pointer;
-  box-shadow: var(--shadow-sm);
-  transition: transform 0.28s var(--curve), box-shadow 0.28s var(--curve), background 0.25s;
-  will-change: transform;
+  box-shadow: var(--shadow-md);
+  transform-origin: center center;
+  transition:
+    transform 0.55s var(--curve),
+    opacity 0.45s ease,
+    box-shadow 0.35s var(--curve),
+    background 0.25s;
+  will-change: transform, opacity;
 }
 
-.shot-card.wide {
-  grid-column: span 2;
-}
-
-.shot-card:hover {
+.shot-card.is-center {
   box-shadow: var(--shadow-lg);
+}
+
+.shot-card.is-center:hover {
   background: var(--surface-alt);
 }
 
@@ -800,28 +833,25 @@ code {
   background: #0b0d12;
 }
 
-.shot-card.wide .shot-thumb {
-  aspect-ratio: 16 / 8.5;
-}
-
 .shot-thumb img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+  pointer-events: none;
   transition: transform 0.45s var(--curve);
 }
 
-.shot-card:hover .shot-thumb img {
-  transform: scale(1.03);
+.shot-card.is-center:hover .shot-thumb img {
+  transform: scale(1.025);
 }
 
 .shot-zoom {
   position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 34px;
-  height: 34px;
+  top: 12px;
+  right: 12px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
   border: var(--border);
   background: var(--lime);
@@ -834,7 +864,7 @@ code {
   transition: all 0.2s var(--curve);
 }
 
-.shot-card:hover .shot-zoom {
+.shot-card.is-center:hover .shot-zoom {
   opacity: 1;
   transform: translateY(0);
 }
@@ -845,7 +875,7 @@ code {
 
 .shot-meta h3 {
   margin: 8px 0 4px;
-  font-size: 19px;
+  font-size: 20px;
   letter-spacing: -0.02em;
 }
 
@@ -853,6 +883,44 @@ code {
   margin: 0;
   color: var(--muted);
   font-size: 13.5px;
+}
+
+.cascade-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 22px;
+}
+
+.cascade-dot {
+  border: 1.5px solid var(--ink);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s var(--curve);
+}
+
+.cascade-dot:hover {
+  background: var(--lime);
+  transform: translateY(-2px);
+}
+
+.cascade-dot.active {
+  background: var(--cobalt);
+  color: var(--on-cobalt);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+@media (max-width: 640px) {
+  .cascade-stage {
+    height: 410px;
+  }
 }
 
 /* ── Power Bento Grid ────────────────────────────────────────────────────── */

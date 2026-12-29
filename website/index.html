@@ -153,14 +153,26 @@
         <p>Click any screenshot to inspect it full-screen. Every page works offline and keeps attachments inside its own folder.</p>
       </div>
 
-      <div class="filter-bar" role="tablist" aria-label="Filter page screenshots">
-        <button class="filter-btn active" data-filter="all">All Pages</button>
-        <button class="filter-btn" data-filter="writing">Writing &amp; Planning</button>
-        <button class="filter-btn" data-filter="data">Data &amp; Visuals</button>
-        <button class="filter-btn" data-filter="media">Media &amp; Files</button>
+      <div class="pages-controls-row">
+        <div class="filter-bar" role="tablist" aria-label="Filter page screenshots">
+          <button class="filter-btn active" data-filter="all">All Pages</button>
+          <button class="filter-btn" data-filter="writing">Writing &amp; Planning</button>
+          <button class="filter-btn" data-filter="data">Data &amp; Visuals</button>
+          <button class="filter-btn" data-filter="media">Media &amp; Files</button>
+        </div>
+
+        <div class="cascade-nav">
+          <span class="sticker" id="cascadeCounter">01 / 12</span>
+          <button type="button" class="btn secondary compact" id="cascadePrev" aria-label="Previous page">←</button>
+          <button type="button" class="btn primary compact" id="cascadeNext" aria-label="Next page">→</button>
+        </div>
       </div>
 
-      <div class="gallery-grid" id="galleryGrid"></div>
+      <div class="cascade-stage" id="cascadeStage" aria-roledescription="carousel" aria-label="Notie page previews">
+        <div class="cascade-track" id="galleryGrid"></div>
+      </div>
+
+      <div class="cascade-dots" id="cascadeDots" aria-label="Select page slide"></div>
     </section>
 
     <!-- Power Tools Bento -->

@@ -217,6 +217,13 @@ if (orbitIconsEl && orbitLinesEl) {
     btn.addEventListener('mouseleave', () => line.classList.remove('active'));
     btn.addEventListener('click', () => {
       document.getElementById('pages')?.scrollIntoView({ behavior: 'smooth' });
+      const allBtn = document.querySelector('.filter-btn[data-filter="all"]');
+      if (allBtn && !allBtn.classList.contains('active')) allBtn.click();
+      const matchIdx = SCREENSHOTS.findIndex((s) =>
+        s.title.toLowerCase().includes(p.label.toLowerCase()) ||
+        s.desc.toLowerCase().includes(p.label.toLowerCase())
+      );
+      if (matchIdx >= 0) goToSlide(matchIdx);
     });
 
     orbitIconsEl.appendChild(btn);
@@ -387,11 +394,68 @@ const SCREENSHOTS = [
 ];
 
 const galleryGrid = document.getElementById('galleryGrid');
+const cascadeDots = document.getElementById('cascadeDots');
+const cascadeCounter = document.getElementById('cascadeCounter');
+const cascadeStage = document.getElementById('cascadeStage');
 const filterBtns = document.querySelectorAll('.filter-btn');
 let filteredShots = [...SCREENSHOTS];
+let activeSlide = 0;
+
+function updateCascade() {
+  if (!galleryGrid) return;
+  const cards = Array.from(galleryGrid.querySelectorAll('.shot-card'));
+  const total = cards.length;
+  if (total === 0) return;
+
+  cards.forEach((card, idx) => {
+    let offset = idx - activeSlide;
+    if (offset > total / 2) offset -= total;
+    if (offset < -total / 2) offset += total;
+
+    const abs = Math.abs(offset);
+    card.classList.toggle('is-center', offset === 0);
+
+    if (abs > 3) {
+      card.style.opacity = '0';
+      card.style.pointerEvents = 'none';
+      card.style.zIndex = '0';
+      card.style.transform = `translate3d(calc(-50% + ${offset * 120}px), -50%, -420px) scale(0.65)`;
+      return;
+    }
+
+    const xShift = offset * 210;
+    const zShift = -abs * 130;
+    const rotY = offset * -14;
+    const scale = 1 - abs * 0.11;
+    const opacity = offset === 0 ? 1 : Math.max(0.28, 1 - abs * 0.28);
+
+    card.style.opacity = String(opacity);
+    card.style.pointerEvents = 'auto';
+    card.style.zIndex = String(20 - abs);
+    card.style.transform = `translate3d(calc(-50% + ${xShift}px), -50%, ${zShift}px) rotateY(${rotY}deg) scale(${scale.toFixed(3)})`;
+  });
+
+  if (cascadeCounter) {
+    const cur = String(activeSlide + 1).padStart(2, '0');
+    const tot = String(total).padStart(2, '0');
+    cascadeCounter.textContent = `${cur} / ${tot}`;
+  }
+
+  cascadeDots?.querySelectorAll('.cascade-dot').forEach((dot, idx) => {
+    dot.classList.toggle('active', idx === activeSlide);
+  });
+}
+
+function goToSlide(idx) {
+  const total = filteredShots.length;
+  if (total === 0) return;
+  activeSlide = ((idx % total) + total) % total;
+  updateCascade();
+}
 
 function renderGallery(filter = 'all') {
   filteredShots = filter === 'all' ? [...SCREENSHOTS] : SCREENSHOTS.filter((s) => s.category === filter);
+  activeSlide = 0;
   if (!galleryGrid) return;
 
   galleryGrid.innerHTML = filteredShots
@@ -412,23 +476,45 @@ function renderGallery(filter = 'all') {
     )
     .join('');
 
+  if (cascadeDots) {
+    cascadeDots.innerHTML = filteredShots
+      .map((s, idx) => `<button type="button" class="cascade-dot" data-dot="${idx}">${s.title}</button>`)
+      .join('');
+    cascadeDots.querySelectorAll('.cascade-dot').forEach((dot) => {
+      dot.addEventListener('click', () => goToSlide(Number(dot.getAttribute('data-dot'))));
+    });
+  }
+
   galleryGrid.querySelectorAll('.shot-card').forEach((card) => {
-    // Surfing hover effect
-    card.addEventListener('mousemove', (e) => {
-      const r = card.getBoundingClientRect();
-      const dx = (e.clientX - r.left) / r.width - 0.5;
-      const dy = (e.clientY - r.top) / r.height - 0.5;
-      card.style.transform = `translate(-3px, -5px) rotateY(${dx * 5}deg) rotateX(${-dy * 4}deg)`;
-    });
-    card.addEventListener('mouseleave', () => {
-      card.style.transform = '';
-    });
     card.addEventListener('click', () => {
       const idx = Number(card.getAttribute('data-idx'));
-      openLightbox(idx);
+      if (idx === activeSlide) {
+        openLightbox(idx);
+      } else {
+        goToSlide(idx);
+      }
     });
   });
+
+  updateCascade();
 }
+
+document.getElementById('cascadePrev')?.addEventListener('click', () => goToSlide(activeSlide - 1));
+document.getElementById('cascadeNext')?.addEventListener('click', () => goToSlide(activeSlide + 1));
+
+// Drag / swipe support on the cascade stage
+let dragStartX = null;
+cascadeStage?.addEventListener('pointerdown', (e) => {
+  dragStartX = e.clientX;
+});
+cascadeStage?.addEventListener('pointerup', (e) => {
+  if (dragStartX === null) return;
+  const dx = e.clientX - dragStartX;
+  dragStartX = null;
+  if (Math.abs(dx) > 45) {
+    goToSlide(dx < 0 ? activeSlide + 1 : activeSlide - 1);
+  }
+});
 
 filterBtns.forEach((btn) => {
   btn.addEventListener('click', () => {
