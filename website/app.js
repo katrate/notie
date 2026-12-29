@@ -79,6 +79,10 @@ function applySiteTheme(mode, themeName) {
   if (themeToggleLabel) themeToggleLabel.textContent = isDark ? 'Light' : 'Dark';
   if (navbarThemeSelect) navbarThemeSelect.value = activeTheme;
 
+  document.querySelectorAll('#bentoSwatches .swatch[data-theme-pick]').forEach((btn) => {
+    btn.classList.toggle('active', btn.getAttribute('data-theme-pick') === activeTheme);
+  });
+
   localStorage.setItem('notie-site-theme', mode);
   localStorage.setItem('notie-site-palette', activeTheme);
 }

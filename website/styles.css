@@ -1032,6 +1032,12 @@ code {
   box-shadow: 4px 4px 0 var(--ink);
 }
 
+.swatch.active {
+  background: var(--cobalt);
+  color: var(--on-cobalt);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
 .mini-widget {
   margin-top: 18px;
   display: flex;
