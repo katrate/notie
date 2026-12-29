@@ -62,10 +62,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Deploy website to Vercel
+        with:
+          ref: master
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Update site release tag & trigger Vercel redeploy
+        shell: bash
         env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: team_AnwtCYLz3x7taa3gbeuXPfaW
-          VERCEL_PROJECT_ID: prj_FHILSbFdrpFdbnvkNOQ7etpG3EZW
-        run: npx vercel --prod --yes --token="$VERCEL_TOKEN"
+          TAG: ${{ github.ref_name }}
+          VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if [ -n "$TAG" ]; then
+            sed -i -E "s/v[0-9]+\.[0-9]+\.[0-9]+/${TAG}/g" website/index.html website/app.js || true
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            if ! git diff --quiet website/; then
+              git add website/index.html website/app.js
+              git commit -m "chore(website): bump site release version to ${TAG} [skip ci]"
+              git push origin master || true
+            fi
+          fi
+          curl -fsSL -X POST "$VERCEL_DEPLOY_HOOK"
 
