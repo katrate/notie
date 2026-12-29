@@ -1341,11 +1341,11 @@ code {
   box-shadow: 2px 2px 0 var(--ink);
 }
 
-/* ── Revealing Animations ────────────────────────────────────────────────── */
+/* ── Revealing Animations (always visible, subtle entrance lift) ─────────── */
 [data-reveal] {
-  opacity: 0;
-  transform: translateY(22px);
-  transition: opacity 0.55s var(--curve), transform 0.55s var(--curve);
+  opacity: 1;
+  transform: translateY(0);
+  transition: transform 0.55s var(--curve);
 }
 
 [data-reveal].revealed {
