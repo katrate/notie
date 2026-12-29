@@ -754,7 +754,7 @@ async function hydrateLatestRelease() {
     });
     if (!res.ok) return;
     const rel = await res.json();
-    const tag = rel.tag_name || 'v1.0.1';
+    const tag = rel.tag_name || 'v1.0.2';
     const os = detectVisitorOS();
     const asset = pickReleaseAsset(rel.assets, os);
     const downloadUrl = asset?.browser_download_url || rel.html_url || 'https://github.com/katrate/notie/releases/latest';
