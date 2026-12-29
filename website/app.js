@@ -77,6 +77,7 @@ const PAGE_KEYS = [
   'audio-page',
   'video-page',
   'file-page',
+  'mode-graph',
 ];
 
 function getThemeScreenshotUrl(themeName, mode, pageKey = 'main-workspace') {
@@ -88,6 +89,7 @@ function getThemeScreenshotUrl(themeName, mode, pageKey = 'main-workspace') {
 function updateThemedScreenshots(themeName, mode) {
   const editorShot = getThemeScreenshotUrl(themeName, mode, 'text-editor-page');
   const bothShot = getThemeScreenshotUrl(themeName, mode, 'main-workspace');
+  const graphShot = getThemeScreenshotUrl(themeName, mode, 'mode-graph');
   const folderShot = getThemeScreenshotUrl(themeName, mode, 'folder-page');
 
   const modePills = document.querySelectorAll('.mode-pill');
@@ -96,6 +98,7 @@ function updateThemedScreenshots(themeName, mode) {
     const label = pill.textContent?.trim();
     if (label === 'Editor') pill.setAttribute('data-mode-shot', editorShot);
     if (label === 'Both') pill.setAttribute('data-mode-shot', bothShot);
+    if (label === 'Graph') pill.setAttribute('data-mode-shot', graphShot);
     if (pill.classList.contains('active')) {
       activeModeShot = pill.getAttribute('data-mode-shot') || bothShot;
     }
