@@ -8,7 +8,7 @@ const THEME_CONFIGS = {
   Default: {
     font: "'Space Grotesk', sans-serif",
     light: { paper: '#fafaf7', surface: '#ffffff', alt: '#f3f4ef', ink: '#0b0d12', muted: '#4b5565', cobalt: '#1464ff', onCobalt: '#ffffff', lime: '#d8ff3e', sky: '#93e4ff', coral: '#ff5a36', lavender: '#d6c8ff' },
-    dark: { paper: '#090b10', surface: '#12151f', alt: '#1b2030', ink: '#f5f7ff', muted: '#9aa4bf', cobalt: '#4d8dff', onCobalt: '#ffffff', lime: '#2b3b12', sky: '#162c46', coral: '#ff6b4a', lavender: '#2a224a' },
+    dark: { paper: '#090b12', surface: '#131724', alt: '#1c2236', ink: '#f8faff', muted: '#a6b1cc', cobalt: '#2563eb', onCobalt: '#ffffff', lime: '#65a30d', sky: '#0284c7', coral: '#ea580c', lavender: '#7c3aed' },
   },
   Sumi: {
     font: "'Tenor Sans', sans-serif",
