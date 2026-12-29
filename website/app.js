@@ -86,11 +86,22 @@ function getThemeScreenshotUrl(themeName, mode, pageKey = 'main-workspace') {
 }
 
 function updateThemedScreenshots(themeName, mode) {
-  const stepShots = [
-    getThemeScreenshotUrl(themeName, mode, 'text-editor-page'),
-    getThemeScreenshotUrl(themeName, mode, 'main-workspace'),
-    getThemeScreenshotUrl(themeName, mode, 'folder-page'),
-  ];
+  const editorShot = getThemeScreenshotUrl(themeName, mode, 'text-editor-page');
+  const bothShot = getThemeScreenshotUrl(themeName, mode, 'main-workspace');
+  const folderShot = getThemeScreenshotUrl(themeName, mode, 'folder-page');
+
+  const modePills = document.querySelectorAll('.mode-pill');
+  let activeModeShot = bothShot;
+  modePills.forEach((pill) => {
+    const label = pill.textContent?.trim();
+    if (label === 'Editor') pill.setAttribute('data-mode-shot', editorShot);
+    if (label === 'Both') pill.setAttribute('data-mode-shot', bothShot);
+    if (pill.classList.contains('active')) {
+      activeModeShot = pill.getAttribute('data-mode-shot') || bothShot;
+    }
+  });
+
+  const stepShots = [editorShot, activeModeShot, folderShot];
   const stepCardsEl = document.querySelectorAll('.story-steps .step-card');
   const storyImgEl = document.getElementById('storyPreviewImg');
   stepCardsEl.forEach((card, i) => {
