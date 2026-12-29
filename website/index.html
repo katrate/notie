@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Notie · Local-First Notes, Boards, Graphs &amp; Canvas</title>
+  <meta name="description" content="Notie is a local-first notes &amp; workspace app with 14 page types, interactive node graphs, 8 themes, and zero cloud lock-in." />
+  <link rel="icon" type="image/png" href="assets/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=DM+Sans:opsz,wght@9..40,500;9..40,700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Instrument+Serif:ital@0;1&family=Inter:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;600;700&family=Tenor+Sans&family=Zen+Dots&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,600,0,0" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="scroll-progress" id="scrollProgress"></div>
+
+  <!-- Minimal Neo-Brutalist Header -->
+  <header class="mast">
+    <a href="#top" class="brand">
+      <img src="assets/logo.png" alt="Notie logo" />
+      <span>Notie</span>
+      <span class="sticker" data-release-version>v1.0.1</span>
+    </a>
+
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#how">How it works</a>
+      <a href="#pages">14 Pages</a>
+      <a href="#features">Power Tools</a>
+      <a href="https://github.com/katrate/notie" target="_blank" rel="noreferrer">GitHub</a>
+    </nav>
+
+    <div style="display:flex;align-items:center;gap:8px">
+      <select id="navbarThemeSelect" class="theme-select" aria-label="Select theme" title="Select Theme">
+        <option value="Sumi">Sumi</option>
+        <option value="Akai">Akai</option>
+        <option value="Zoku">Zoku</option>
+        <option value="Atelier Noir">Atelier Noir</option>
+        <option value="Viola">Viola</option>
+        <option value="Copper Vine">Copper Vine</option>
+        <option value="Eighth Garden">Eighth Garden</option>
+        <option value="Obscura">Obscura</option>
+      </select>
+      <button type="button" class="theme-toggle-btn" id="themeToggleBtn" aria-label="Toggle dark and light mode" title="Toggle Dark / Light Mode">
+        <span class="material-symbols-rounded" id="themeToggleIcon" style="font-size:17px">dark_mode</span>
+        <span id="themeToggleLabel">Dark</span>
+      </button>
+      <a class="btn primary compact" data-download-btn="compact" href="https://github.com/katrate/notie/releases/latest" target="_blank" rel="noreferrer">
+        <span class="material-symbols-rounded" style="font-size:17px">download</span>
+        <span data-download-label>Download</span>
+      </a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <span class="sticker sky">Local-First · Windows &amp; macOS</span>
+          <h1>
+            <span class="hero-line">Your notes.</span><br />
+            <em class="hero-line delay">
+              <span id="heroCycleWord">Truly yours.</span>
+              <svg class="hero-underline" viewBox="0 0 440 34" fill="none" aria-hidden="true">
+                <path pathLength="1" d="M6 25Q195 -6 433 16Q325 14 246 28" />
+              </svg>
+            </em>
+          </h1>
+          <p class="lede">
+            An all-in-one offline workspace: rich text, typed tables, Kanban boards, charts, infinite canvas, and an interactive node graph — stored as plain local files.
+          </p>
+          <div class="cta-row">
+            <a class="btn primary" data-download-btn="hero" href="https://github.com/katrate/notie/releases/latest" target="_blank" rel="noreferrer">
+              <span class="material-symbols-rounded" style="font-size:19px">download</span>
+              <span data-download-label>Download v1.0.1</span>
+            </a>
+            <a class="btn secondary" href="#pages">
+              <span class="material-symbols-rounded" style="font-size:19px">grid_view</span>
+              Explore 14 Pages
+            </a>
+          </div>
+          <div class="hero-stats">
+            <span class="sticker">100% Offline</span>
+            <span class="sticker lavender">No Login</span>
+            <span class="sticker sky">14 Page Types</span>
+          </div>
+        </div>
+
+        <!-- Interactive Logo + Page Icons Burst Stage -->
+        <div class="hero-orbit-stage" id="heroStage">
+          <div class="orbit-canvas" id="heroTiltCard">
+            <svg class="orbit-lines" id="orbitLines" viewBox="0 0 520 460" aria-hidden="true"></svg>
+            <div class="orbit-icons" id="orbitIcons"></div>
+            <button type="button" class="logo-core" id="logoCore" aria-label="Notie Logo — click to burst page icons">
+              <img src="assets/logo.png" alt="Notie" />
+              <span class="core-ring"></span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Surfing Runway -->
+    <div class="runway" aria-label="Notie capabilities">
+      <div class="runway-track" id="runwayTrack"></div>
+    </div>
+
+    <!-- Story Section (01 / 02 / 03) -->
+    <section class="story wrap" id="how">
+      <div class="section-head" data-reveal>
+        <span class="sticker">How It Works</span>
+        <h2>Files first. Zero cloud lock-in.</h2>
+        <p>Every project, folder, note, and attachment mirrors your disk hierarchy live.</p>
+      </div>
+
+      <div class="story-grid">
+        <div class="story-visual" data-reveal>
+          <img id="storyPreviewImg" src="assets/screenshots/text-editor-page.png" alt="Notie workspace preview" />
+        </div>
+
+        <div class="story-steps" data-reveal>
+          <article class="step-card active" data-shot="assets/screenshots/text-editor-page.png">
+            <span class="step-num">01 / 03</span>
+            <h3>Just files and folders.</h3>
+            <p>Everything lives inside a single portable <code>~/notie</code> folder in plain JSON and your original media. Copy it anywhere and import it in one click.</p>
+          </article>
+          <article class="step-card" data-shot="assets/screenshots/mode-both.png">
+            <span class="step-num">02 / 03</span>
+            <h3>Editor, Graph, or Both.</h3>
+            <p>Switch seamlessly between focused writing, an interactive project node graph (<code>graph.json</code>), or side-by-side split view with a responsive 3-dot toolbar.</p>
+            <div class="mode-pills" id="storyModePills">
+              <button type="button" class="mode-pill" data-mode-shot="assets/screenshots/mode-editor.png">Editor</button>
+              <button type="button" class="mode-pill active" data-mode-shot="assets/screenshots/mode-both.png">Both</button>
+              <button type="button" class="mode-pill" data-mode-shot="assets/screenshots/mode-graph.png">Graph</button>
+            </div>
+          </article>
+          <article class="step-card" data-shot="assets/screenshots/folder-page.png">
+            <span class="step-num">03 / 03</span>
+            <h3>Nest infinitely, restore instantly.</h3>
+            <p>Projects, sub-projects, and folder pages nest arbitrarily deep. Your expanded sidebar, active page, and theme restore on every launch.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 14 Pages & Fresh Screenshots -->
+    <section class="pages-section wrap" id="pages">
+      <div class="section-head" data-reveal>
+        <span class="sticker sky">14 Built-in Page Types</span>
+        <h2>Every tool in one workspace.</h2>
+        <p>Click any screenshot to inspect it full-screen. Every page works offline and keeps attachments inside its own folder.</p>
+      </div>
+
+      <div class="filter-bar" role="tablist" aria-label="Filter page screenshots">
+        <button class="filter-btn active" data-filter="all">All Pages</button>
+        <button class="filter-btn" data-filter="writing">Writing &amp; Planning</button>
+        <button class="filter-btn" data-filter="data">Data &amp; Visuals</button>
+        <button class="filter-btn" data-filter="media">Media &amp; Files</button>
+      </div>
+
+      <div class="gallery-grid" id="galleryGrid"></div>
+    </section>
+
+    <!-- Power Tools Bento -->
+    <section class="bento-section wrap" id="features">
+      <div class="section-head" data-reveal>
+        <span class="sticker lavender">Power Tools</span>
+        <h2>Fast, private, and customizable.</h2>
+        <p>Keyboard-first navigation, 8 curated themes, and offline document conversion built right in.</p>
+      </div>
+
+      <div class="bento-grid">
+        <div class="bento-card accent-sky bento-6" data-reveal>
+          <div class="bento-icon"><span class="material-symbols-rounded">palette</span></div>
+          <h3>8 Curated Themes</h3>
+          <p>Switch between Dark and Light modes with Sumi, Akai, Copper Vine, Zoku, Atelier Noir, Eighth Garden, Obscura, and Viola.</p>
+          <div class="theme-swatches">
+            <span class="swatch"><i style="background:#0b0d12"></i>Sumi</span>
+            <span class="swatch"><i style="background:#ff1919"></i>Akai</span>
+            <span class="swatch"><i style="background:#cdfb52"></i>Zoku</span>
+            <span class="swatch"><i style="background:#bc994e"></i>Atelier Noir</span>
+            <span class="swatch"><i style="background:#381fd1"></i>Viola</span>
+            <span class="swatch"><i style="background:#e3a36e"></i>Copper Vine</span>
+          </div>
+        </div>
+
+        <div class="bento-card accent-lavender bento-6" data-reveal>
+          <div class="bento-icon"><span class="material-symbols-rounded">document_scanner</span></div>
+          <h3>OCR PDF &amp; Office Conversion</h3>
+          <p>Scanned PDFs get a searchable text layer, and DOCX/XLSX/PPTX/images convert cleanly to PDF inside the page folder.</p>
+        </div>
+
+        <div class="bento-card bento-6" data-reveal>
+          <div class="bento-icon"><span class="material-symbols-rounded">bookmark</span></div>
+          <h3>Reusable Templates</h3>
+          <p>Save any page structure — with or without content — as a template and spawn new pages in one click.</p>
+        </div>
+
+        <div class="bento-card bento-6" data-reveal>
+          <div class="bento-icon"><span class="material-symbols-rounded">shield_lock</span></div>
+          <h3>Collision-Safe Atomic Writes</h3>
+          <p>Atomic file writes with retries and deferred reconciliation keep your data safe even when syncing folders.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Unique Neo-Brutalist Footer -->
+  <footer class="unique-footer">
+    <div class="footer-ticker" aria-hidden="true">
+      <div class="footer-ticker-track">
+        <span>LOCAL-FIRST • ZERO LOGIN • PLAIN JSON • 14 PAGE TYPES • WINDOWS &amp; MACOS • LATEST RELEASE</span>
+        <span>LOCAL-FIRST • ZERO LOGIN • PLAIN JSON • 14 PAGE TYPES • WINDOWS &amp; MACOS • LATEST RELEASE</span>
+        <span>LOCAL-FIRST • ZERO LOGIN • PLAIN JSON • 14 PAGE TYPES • WINDOWS &amp; MACOS • LATEST RELEASE</span>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <div class="footer-bento" data-reveal>
+        <div class="footer-box highlight">
+          <div>
+            <span class="sticker" data-release-version>v1.0.1</span>
+            <h2 style="margin-top:14px">Own every note you write.</h2>
+            <p style="margin-top:10px">Free, open-source, and 100% offline. No accounts, no subscriptions, no cloud lock-in.</p>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px">
+            <a class="btn secondary compact" data-download-btn="footer" href="https://github.com/katrate/notie/releases/latest" target="_blank" rel="noreferrer">
+              <span class="material-symbols-rounded" style="font-size:17px">download</span>
+              <span data-download-label>Download v1.0.1</span>
+            </a>
+            <a class="btn secondary compact" href="https://github.com/katrate/notie" target="_blank" rel="noreferrer">
+              Star on GitHub ★
+            </a>
+          </div>
+        </div>
+
+        <div class="footer-box">
+          <div>
+            <h4>Navigate</h4>
+            <div class="footer-nav-list">
+              <a href="#how">How it works →</a>
+              <a href="#pages">14 Page Types →</a>
+              <a href="#features">Power Tools →</a>
+              <a href="https://github.com/katrate/notie/releases" target="_blank" rel="noreferrer">All Releases →</a>
+            </div>
+          </div>
+          <a class="btn secondary compact" href="#top" style="width:fit-content">Back to top ↑</a>
+        </div>
+
+        <div class="footer-box">
+          <div>
+            <h4>Architecture</h4>
+            <p>Stored cleanly as plain JSON &amp; original media inside your local folder. Import or back up your entire workspace in seconds.</p>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <span class="sticker sky">Electron + React</span>
+            <span class="sticker lavender">Offline-First</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-links-row">
+        <span>© 2026 Notie · Local-first personal workspace</span>
+        <span>Built for speed, privacy, and ownership</span>
+      </div>
+    </div>
+
+    <div class="giant-wordmark" aria-hidden="true">NOTIE</div>
+  </footer>
+
+  <!-- Full-screen Lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot preview">
+    <div class="lightbox-inner">
+      <button class="lightbox-close" id="lightboxClose" aria-label="Close preview">
+        <span class="material-symbols-rounded">close</span>
+      </button>
+      <img id="lightboxImg" src="" alt="" />
+      <div class="lightbox-bar">
+        <div>
+          <strong id="lightboxTitle" style="font-size:17px"></strong>
+          <p id="lightboxDesc" style="margin:2px 0 0;color:var(--muted);font-size:13.5px"></p>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn secondary compact" id="lightboxPrev">← Prev</button>
+          <button class="btn primary compact" id="lightboxNext">Next →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
