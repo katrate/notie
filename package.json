@@ -84,8 +84,7 @@
         "nsis",
         "msi"
       ],
-      "icon": "public/logo.png",
-      "signAndEditExecutable": false,
+      "icon": "public/icon.ico",
       "artifactName": "Notie-${version}-${os}-${arch}.${ext}"
     },
     "mac": {

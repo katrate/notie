@@ -82,13 +82,18 @@ protocol.registerSchemesAsPrivileged([
 
 let mainWindow: BrowserWindow | null = null
 
+if (process.platform === 'win32') {
+  app.setAppUserModelId('com.notie.dev')
+}
+
 function createWindow() {
+  const iconFile = process.platform === 'win32' ? 'icon.ico' : 'logo.png'
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 800,
     minWidth: 900,
     minHeight: 600,
-    icon: join(__dirname, process.env.VITE_DEV_SERVER_URL ? '../public/logo.png' : '../dist/logo.png'),
+    icon: join(__dirname, process.env.VITE_DEV_SERVER_URL ? `../public/${iconFile}` : `../dist/${iconFile}`),
     webPreferences: {
       preload: join(__dirname, 'preload.js'),
       contextIsolation: true,
