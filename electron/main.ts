@@ -85,10 +85,12 @@ let mainWindow: BrowserWindow | null = null
 if (process.platform === 'win32') {
   app.setAppUserModelId('com.notie.dev')
 }
+app.setName('Notie')
 
 function createWindow() {
   const iconFile = process.platform === 'win32' ? 'icon.ico' : 'logo.png'
   mainWindow = new BrowserWindow({
+    title: 'Notie',
     width: 1280,
     height: 800,
     minWidth: 900,
