@@ -759,17 +759,42 @@ async function hydrateLatestRelease() {
 
 hydrateLatestRelease();
 
-// ── Apple-style Splash Dismiss ────────────────────────────────────────────
-if ('scrollRestoration' in history && !window.location.hash) {
+// ── Apple-style Splash Dismiss & Clean Top Scroll on Load ─────────────────
+if ('scrollRestoration' in history) {
   history.scrollRestoration = 'manual';
-  window.scrollTo(0, 0);
 }
+if (window.location.hash) {
+  history.replaceState(null, '', window.location.pathname + window.location.search);
+}
+window.scrollTo(0, 0);
+
+// Smooth anchor navigation without leaving #hash in URL on refresh
+document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+  anchor.addEventListener('click', (e) => {
+    const id = anchor.getAttribute('href');
+    if (!id || id === '#') return;
+    const target = id === '#top' ? document.body : document.querySelector(id);
+    if (target) {
+      e.preventDefault();
+      if (id === '#top') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        target.scrollIntoView({ behavior: 'smooth' });
+      }
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  });
+});
+
 const appleSplash = document.getElementById('appleSplash');
 function dismissSplash() {
   if (!appleSplash || appleSplash.classList.contains('done')) return;
   appleSplash.classList.add('done');
 }
-window.addEventListener('load', () => setTimeout(dismissSplash, 950));
+window.addEventListener('load', () => {
+  window.scrollTo(0, 0);
+  setTimeout(dismissSplash, 950);
+});
 setTimeout(dismissSplash, 1600);
 
 // ── Staggered Scroll Reveal (with reliable scroll fallback) ───────────────
