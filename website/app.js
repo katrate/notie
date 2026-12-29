@@ -157,7 +157,7 @@ function ghostPreloadThemeScreenshots(priorityTheme, priorityMode) {
 
 function applySiteTheme(mode, themeName) {
   const stored = localStorage.getItem('notie-site-palette');
-  const candidate = themeName || stored || 'Default';
+  const candidate = themeName || (navbarThemeSelect ? navbarThemeSelect.value : '') || stored || 'Default';
   const activeTheme = THEME_CONFIGS[candidate] ? candidate : 'Default';
   const entry = THEME_CONFIGS[activeTheme];
   const pal = mode === 'dark' ? entry.dark : entry.light;
@@ -199,7 +199,8 @@ window.addEventListener('load', () => ghostPreloadThemeScreenshots(savedPalette,
 
 themeToggleBtn?.addEventListener('click', () => {
   const current = document.documentElement.getAttribute('data-theme') || 'light';
-  applySiteTheme(current === 'dark' ? 'light' : 'dark');
+  const activeTheme = navbarThemeSelect?.value || localStorage.getItem('notie-site-palette') || 'Default';
+  applySiteTheme(current === 'dark' ? 'light' : 'dark', activeTheme);
 });
 
 navbarThemeSelect?.addEventListener('change', (e) => {
