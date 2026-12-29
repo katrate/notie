@@ -63,7 +63,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Deploy website to Vercel
-        working-directory: website
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: team_AnwtCYLz3x7taa3gbeuXPfaW
