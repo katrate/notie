@@ -64,45 +64,79 @@ const THEME_SLUGS = {
   Obscura: 'obscura',
 };
 
-function getThemeScreenshotUrl(themeName, mode) {
+const PAGE_KEYS = [
+  'main-workspace',
+  'text-editor-page',
+  'board-page',
+  'table-page',
+  'chart-page',
+  'checklist-page',
+  'folder-page',
+  'canvas-page',
+  'gallery-page',
+  'audio-page',
+  'video-page',
+  'file-page',
+];
+
+function getThemeScreenshotUrl(themeName, mode, pageKey = 'main-workspace') {
   const slug = THEME_SLUGS[themeName] || 'sumi';
   const m = mode === 'dark' ? 'dark' : 'light';
-  return `assets/screenshots/themes/${slug}-${m}.png`;
+  return `assets/screenshots/themes/${slug}-${m}/${pageKey}.png`;
 }
 
 function updateThemedScreenshots(themeName, mode) {
-  const themedUrl = getThemeScreenshotUrl(themeName, mode);
-  const firstStep = document.querySelector('.story-steps .step-card:first-child');
-  if (firstStep) {
-    firstStep.setAttribute('data-shot', themedUrl);
-    const storyImgEl = document.getElementById('storyPreviewImg');
-    if (storyImgEl && firstStep.classList.contains('active')) {
-      storyImgEl.src = themedUrl;
-    }
-  }
-  if (Array.isArray(window.__NOTIE_SCREENSHOTS)) {
-    const graphSlide = window.__NOTIE_SCREENSHOTS.find((s) => s.title === 'Editor + Live Graph');
-    if (graphSlide) {
-      graphSlide.src = themedUrl;
-      const slideIdx = filteredShots.indexOf(graphSlide);
-      if (slideIdx >= 0 && galleryGrid) {
-        const imgEl = galleryGrid.querySelector(`.shot-card[data-idx="${slideIdx}"] img`);
-        if (imgEl) imgEl.src = themedUrl;
+  const stepShots = [
+    getThemeScreenshotUrl(themeName, mode, 'text-editor-page'),
+    getThemeScreenshotUrl(themeName, mode, 'main-workspace'),
+    getThemeScreenshotUrl(themeName, mode, 'folder-page'),
+  ];
+  const stepCardsEl = document.querySelectorAll('.story-steps .step-card');
+  const storyImgEl = document.getElementById('storyPreviewImg');
+  stepCardsEl.forEach((card, i) => {
+    if (stepShots[i]) {
+      card.setAttribute('data-shot', stepShots[i]);
+      if (storyImgEl && card.classList.contains('active')) {
+        storyImgEl.src = stepShots[i];
       }
+    }
+  });
+
+  if (Array.isArray(window.__NOTIE_SCREENSHOTS)) {
+    window.__NOTIE_SCREENSHOTS.forEach((slide) => {
+      if (slide.key) {
+        slide.src = getThemeScreenshotUrl(themeName, mode, slide.key);
+      }
+    });
+    if (galleryGrid) {
+      filteredShots.forEach((slide, idx) => {
+        const imgEl = galleryGrid.querySelector(`.shot-card[data-idx="${idx}"] img`);
+        if (imgEl) imgEl.src = slide.src;
+      });
+    }
+    const lbImg = document.getElementById('lightboxImg');
+    if (lightbox?.classList.contains('open') && lbImg && filteredShots[currentLightboxIdx]) {
+      lbImg.src = filteredShots[currentLightboxIdx].src;
     }
   }
 }
 
-// Ghost-load all 16 theme screenshots in the background for instant switching
+// Ghost-load all 192 theme page screenshots in the background for instant switching
 function ghostPreloadThemeScreenshots(priorityTheme, priorityMode) {
   const urls = [];
   const slugs = Array.from(new Set(Object.values(THEME_SLUGS)));
-  const firstUrl = getThemeScreenshotUrl(priorityTheme, priorityMode);
-  urls.push(firstUrl);
+  const pSlug = THEME_SLUGS[priorityTheme] || 'sumi';
+  const pMode = priorityMode === 'dark' ? 'dark' : 'light';
+
+  for (const key of PAGE_KEYS) {
+    urls.push(`assets/screenshots/themes/${pSlug}-${pMode}/${key}.png`);
+  }
   for (const slug of slugs) {
     for (const m of ['light', 'dark']) {
-      const u = `assets/screenshots/themes/${slug}-${m}.png`;
-      if (u !== firstUrl) urls.push(u);
+      if (slug === pSlug && m === pMode) continue;
+      for (const key of PAGE_KEYS) {
+        urls.push(`assets/screenshots/themes/${slug}-${m}/${key}.png`);
+      }
     }
   }
 
@@ -113,9 +147,9 @@ function ghostPreloadThemeScreenshots(priorityTheme, priorityMode) {
     img.decoding = 'async';
     img.src = urls[idx++];
     if ('requestIdleCallback' in window) {
-      window.requestIdleCallback(loadNext, { timeout: 300 });
+      window.requestIdleCallback(loadNext, { timeout: 250 });
     } else {
-      setTimeout(loadNext, 60);
+      setTimeout(loadNext, 45);
     }
   };
   loadNext();
@@ -385,6 +419,7 @@ document.querySelectorAll('.mode-pill').forEach((pill) => {
 // ── Fresh Screenshots Gallery + Surfing Card Tilt ─────────────────────────
 const SCREENSHOTS = [
   {
+    key: 'text-editor-page',
     src: 'assets/screenshots/text-editor-page.png',
     title: 'Rich Text Editor',
     tag: 'Writing',
@@ -393,6 +428,7 @@ const SCREENSHOTS = [
     desc: 'Responsive 3-dot overflow toolbar, headings, callouts, checklists, code blocks, and 50+ fonts.',
   },
   {
+    key: 'board-page',
     src: 'assets/screenshots/board-page.png',
     title: 'Kanban Board',
     tag: 'Planning',
@@ -400,6 +436,7 @@ const SCREENSHOTS = [
     desc: 'Drag-and-drop columns and cards for visual sprint and project workflows.',
   },
   {
+    key: 'table-page',
     src: 'assets/screenshots/table-page.png',
     title: 'Typed Tables',
     tag: 'Data',
@@ -407,6 +444,7 @@ const SCREENSHOTS = [
     desc: 'Spreadsheet-like grids with typed columns and inline attachment cells.',
   },
   {
+    key: 'chart-page',
     src: 'assets/screenshots/chart-page.png',
     title: 'Data Charts',
     tag: 'Data',
@@ -414,6 +452,7 @@ const SCREENSHOTS = [
     desc: 'Visualize data with bar, line, pie, area, and radar charts.',
   },
   {
+    key: 'canvas-page',
     src: 'assets/screenshots/canvas-page.png',
     title: 'Infinite Canvas',
     tag: 'Visuals',
@@ -422,6 +461,7 @@ const SCREENSHOTS = [
     desc: 'Free-form whiteboard canvas for diagrams, sketches, and spatial thinking.',
   },
   {
+    key: 'main-workspace',
     src: 'assets/screenshots/main-workspace.png',
     title: 'Editor + Live Graph',
     tag: 'Overview',
@@ -429,6 +469,7 @@ const SCREENSHOTS = [
     desc: 'Side-by-side split view pairing rich text editing with your project node graph.',
   },
   {
+    key: 'checklist-page',
     src: 'assets/screenshots/checklist-page.png',
     title: 'Checklists',
     tag: 'Planning',
@@ -436,6 +477,7 @@ const SCREENSHOTS = [
     desc: 'Track to-dos and milestones with instant progress indicators.',
   },
   {
+    key: 'gallery-page',
     src: 'assets/screenshots/gallery-page.png',
     title: 'Image Gallery',
     tag: 'Media',
@@ -443,6 +485,7 @@ const SCREENSHOTS = [
     desc: 'Organize visual collections with local attachments stored per page.',
   },
   {
+    key: 'folder-page',
     src: 'assets/screenshots/folder-page.png',
     title: 'Nested Folders',
     tag: 'Organization',
@@ -450,6 +493,7 @@ const SCREENSHOTS = [
     desc: 'Group child pages arbitrarily deep — synced 1:1 with folders on disk.',
   },
   {
+    key: 'audio-page',
     src: 'assets/screenshots/audio-page.png',
     title: 'Audio Notes',
     tag: 'Media',
@@ -457,6 +501,7 @@ const SCREENSHOTS = [
     desc: 'Record, play back, and manage voice notes directly inside your workspace.',
   },
   {
+    key: 'video-page',
     src: 'assets/screenshots/video-page.png',
     title: 'Video Notes',
     tag: 'Media',
@@ -464,6 +509,7 @@ const SCREENSHOTS = [
     desc: 'Capture and organize video clips right alongside your project notes.',
   },
   {
+    key: 'file-page',
     src: 'assets/screenshots/file-page.png',
     title: 'Files & OCR PDF',
     tag: 'Files',
